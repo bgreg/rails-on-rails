@@ -1,13 +1,13 @@
 namespace :rag do
   namespace :import do
     desc "Import one Rails version (source + guides) by tag, e.g. rag:import:rails[v7.1.5]"
-    task :rails, [:tag] => :environment do |_t, args|
+    task :rails, [ :tag ] => :environment do |_t, args|
       github = Rag::Import::GithubSource.new(args.fetch(:tag))
       run = Rag::Import::Pipeline.new(github).import!
       puts "Import #{run.status}: #{run.stats.to_json}"
     end
 
-    desc "Import all five major Rails versions"
+    desc "Import all six major Rails versions"
     task all: :environment do
       %w[v6.0.6.1 v6.1.7.10 v7.0.8.7 v7.1.5 v7.2.2 v8.0.2].each do |tag|
         puts "Importing #{tag}..."
@@ -24,7 +24,7 @@ namespace :rag do
   end
 
   desc "Ask a question against the RAG corpus (CLI smoke test): rag:ask['how does has_many work?']"
-  task :ask, [:question] => :environment do |_t, args|
+  task :ask, [ :question ] => :environment do |_t, args|
     question = args.fetch(:question)
     hits = Rag::Retrieval::Retriever.new.retrieve(Rag::Retrieval::Query.new(text: question))
     builder = Rag::Chat::PromptBuilder.new(question: question, hits: hits)
