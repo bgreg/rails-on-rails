@@ -11,7 +11,7 @@ module Rag
 
       chunks.group_by(&:content_type).each do |content_type, group|
         store_class = Rag::Embedding::Stores.for(content_type: content_type, provider: code_provider)
-        result = router.embed(group.map(&:body), content_type: content_type, input_type: "document")
+        result = router.embed(group.map(&:embedding_input), content_type: content_type, input_type: "document")
         group.each_with_index { |chunk, index| store(store_class, chunk, result, result.vectors[index]) }
       end
     end

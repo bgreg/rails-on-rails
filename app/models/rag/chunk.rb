@@ -9,6 +9,10 @@ module Rag
     validates :content_type, :chunk_kind, :body, presence: true
     validates :content_type, inclusion: { in: %w[code text] }
 
+    def embedding_input
+      annotation.present? ? "#{annotation}\n#{body}" : body
+    end
+
     def citation
       if content_type == "code"
         "#{source.citation_label} #{document.path}:#{start_line}-#{end_line}"

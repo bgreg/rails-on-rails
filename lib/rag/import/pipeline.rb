@@ -82,7 +82,8 @@ module Rag
         source.chunks.create!(
           document: document, content_type: "code", chunk_kind: data[:chunk_kind],
           body: data[:body], start_line: data[:start_line], end_line: data[:end_line],
-          symbol_metadata: data[:symbol_metadata] || {}, rails_version: source.rails_version
+          symbol_metadata: data[:symbol_metadata] || {}, rails_version: source.rails_version,
+          annotation: Rag::Import::Annotator.call(data)
         )
       end
 

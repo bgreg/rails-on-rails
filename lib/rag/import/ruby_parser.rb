@@ -36,7 +36,7 @@ module Rag
           body: namespace_body_source(node, body_nodes),
           start_line: node.location.start_line,
           end_line: node.location.end_line,
-          symbol_metadata: { nesting: new_nesting.join("::"), name: name }
+          symbol_metadata: { nesting: new_nesting.join("::"), name: name }.merge(namespace_facts(node, body_nodes))
         }
 
         tracker = VisibilityTracker.new
@@ -60,9 +60,34 @@ module Rag
             method_name: node.name.to_s,
             nesting: nesting.join("::"),
             singleton: !node.receiver.nil?,
-            visibility: visibility
+            visibility: visibility,
+            params: node.parameters&.slice.to_s
           }
         }
+      end
+
+      def namespace_facts(node, body_nodes)
+        facts = { superclass: (node.is_a?(Prism::ClassNode) ? node.superclass&.slice : nil),
+                  includes: [], extends: [], prepends: [], macros: [], metaprogramming: [] }
+        body_nodes.each { |child| observe_fact(facts, child) }
+        facts[:macros].uniq!
+        facts[:metaprogramming].uniq!
+        facts
+      end
+
+      def observe_fact(facts, child)
+        if child.is_a?(Prism::CallNode)
+          args = child.arguments&.arguments&.map(&:slice) || []
+          case child.name.to_s
+          when "include" then facts[:includes].concat(args)
+          when "extend" then facts[:extends].concat(args)
+          when "prepend" then facts[:prepends].concat(args)
+          when "delegate", "attr_reader", "attr_writer", "attr_accessor" then facts[:macros] << child.name.to_s
+          when "define_method" then facts[:metaprogramming] << "define_method"
+          end
+        elsif child.is_a?(Prism::DefNode) && %w[method_missing respond_to_missing?].include?(child.name.to_s)
+          facts[:metaprogramming] << child.name.to_s
+        end
       end
 
       def namespace_body_source(node, body_nodes)

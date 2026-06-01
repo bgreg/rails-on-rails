@@ -7,6 +7,16 @@ RSpec.describe Rag::Chunk, type: :model do
   it { is_expected.to validate_presence_of(:chunk_kind) }
   it { is_expected.to validate_presence_of(:body) }
 
+  it "prepends the annotation to the body for embedding when annotated" do
+    chunk = build(:rag_chunk, :code, body: "def x; end", annotation: "# method: x")
+    expect(chunk.embedding_input).to eq("# method: x\ndef x; end")
+  end
+
+  it "embeds just the body when there is no annotation" do
+    chunk = build(:rag_chunk, :code, body: "def x; end", annotation: nil)
+    expect(chunk.embedding_input).to eq("def x; end")
+  end
+
   it "builds a citation string from provenance for a code chunk" do
     source = build(:rag_source, locator: "https://github.com/rails/rails", ref: "v7.1.5")
     document = build(:rag_document, source: source, path: "activerecord/lib/active_record/base.rb")

@@ -27,4 +27,24 @@ RSpec.describe Rag::Import::RubyParser do
     tax = chunks.find { |c| c[:symbol_metadata][:method_name] == "tax" }
     expect(tax[:symbol_metadata][:visibility]).to eq("private")
   end
+
+  it "captures the parameter signature of methods" do
+    creator = chunks.find { |c| c[:symbol_metadata][:method_name] == "create_for" }
+    total = chunks.find { |c| c[:symbol_metadata][:method_name] == "total" }
+    expect(creator[:symbol_metadata][:params]).to eq("account")
+    expect(total[:symbol_metadata][:params]).to eq("")
+  end
+
+  context "with a class using mixins and metaprogramming" do
+    let(:source) { Rails.root.join("spec/fixtures/files/rich_model.rb").read }
+
+    it "captures superclass, mixins, macros, and metaprogramming on the class body" do
+      meta = chunks.find { |c| c[:chunk_kind] == "class_body" }[:symbol_metadata]
+      expect(meta[:superclass]).to eq("ApplicationRecord")
+      expect(meta[:includes]).to eq([ "Comparable" ])
+      expect(meta[:extends]).to eq([ "Searchable" ])
+      expect(meta[:macros]).to include("attr_accessor", "delegate")
+      expect(meta[:metaprogramming]).to include("define_method", "method_missing")
+    end
+  end
 end
