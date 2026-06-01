@@ -4,7 +4,9 @@ module Rag
     retry_on Rag::Embedding::Error, wait: :polynomially_longer, attempts: 5
 
     def perform(chunk_id)
-      chunk = Rag::Chunk.find(chunk_id)
+      chunk = Rag::Chunk.find_by(id: chunk_id)
+      return unless chunk
+
       result = Rag::Embedding::Router.default.embed([chunk.body], content_type: chunk.content_type)
       vector = result.vectors.first
 

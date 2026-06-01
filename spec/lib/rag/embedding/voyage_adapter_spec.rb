@@ -26,4 +26,11 @@ RSpec.describe Rag::Embedding::VoyageAdapter do
     allow(conn).to receive(:post).and_return(response)
     expect { adapter.embed(["x"]) }.to raise_error(Rag::Embedding::Error, /422/)
   end
+
+  it "wraps Faraday connection errors in Rag::Embedding::Error" do
+    conn = instance_double(Faraday::Connection)
+    allow(Faraday).to receive(:new).and_return(conn)
+    allow(conn).to receive(:post).and_raise(Faraday::ConnectionFailed.new("down"))
+    expect { adapter.embed(["x"]) }.to raise_error(Rag::Embedding::Error, /down/)
+  end
 end

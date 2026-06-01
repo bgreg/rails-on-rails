@@ -25,7 +25,7 @@ module Rag
       private
 
       def empty_stats
-        { "documents_seen" => 0, "documents_skipped" => 0, "chunks_created" => 0 }
+        { "documents_seen" => 0, "documents_skipped" => 0, "documents_failed" => 0, "chunks_created" => 0 }
       end
 
       def upsert_source
@@ -41,31 +41,51 @@ module Rag
       def import_ruby_files(source, run)
         @github.ruby_files.each do |abs|
           rel = @github.relative_path(abs)
-          body = File.read(abs)
-          next if skip_unchanged?(source, rel, body, run)
-
-          document = upsert_document(source, rel, "ruby_source", body)
-          document.chunks.delete_all
-          parsed = Rag::Import::RubyParser.new(body).chunks
-          parsed.each { |c| create_code_chunk(source, document, c) }
-          bump(run, "chunks_created", parsed.size)
-          bump(run, "documents_seen", 1)
+          begin
+            body = read_file(abs)
+            if unchanged?(source, rel, body)
+              run.stats["documents_skipped"] += 1
+              run.save!
+              next
+            end
+            document = upsert_document(source, rel, "ruby_source", body)
+            document.chunks.delete_all
+            parsed = Rag::Import::RubyParser.new(body).chunks
+            parsed.each { |c| create_code_chunk(source, document, c) }
+            run.stats["chunks_created"] += parsed.size
+            run.stats["documents_seen"] += 1
+            run.save!
+          rescue => e
+            run.stats["documents_failed"] += 1
+            run.save!
+            Rails.logger.warn("Rag::Import skipped #{rel}: #{e.class} #{e.message}")
+          end
         end
       end
 
       def import_guides(source, run)
         @github.guide_files.each do |abs|
           rel = @github.relative_path(abs)
-          body = File.read(abs)
-          next if skip_unchanged?(source, rel, body, run)
-
-          document = upsert_document(source, rel, "markdown_guide", body)
-          document.chunks.delete_all
-          guide_name = File.basename(rel, ".md")
-          sections = Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
-          sections.each { |s| create_text_chunk(source, document, s) }
-          bump(run, "chunks_created", sections.size)
-          bump(run, "documents_seen", 1)
+          begin
+            body = read_file(abs)
+            if unchanged?(source, rel, body)
+              run.stats["documents_skipped"] += 1
+              run.save!
+              next
+            end
+            document = upsert_document(source, rel, "markdown_guide", body)
+            document.chunks.delete_all
+            guide_name = File.basename(rel, ".md")
+            sections = Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
+            sections.each { |s| create_text_chunk(source, document, s) }
+            run.stats["chunks_created"] += sections.size
+            run.stats["documents_seen"] += 1
+            run.save!
+          rescue => e
+            run.stats["documents_failed"] += 1
+            run.save!
+            Rails.logger.warn("Rag::Import skipped #{rel}: #{e.class} #{e.message}")
+          end
         end
       end
 
@@ -94,18 +114,14 @@ module Rag
         end
       end
 
-      def skip_unchanged?(source, path, body, run)
+      def unchanged?(source, path, body)
         existing = source.documents.find_by(path: path)
         return false unless existing
-        return false unless existing.content_hash == Digest::SHA256.hexdigest(body)
-
-        bump(run, "documents_skipped", 1)
-        true
+        existing.content_hash == Digest::SHA256.hexdigest(body)
       end
 
-      def bump(run, key, by)
-        run.stats[key] = run.stats.fetch(key, 0) + by
-        run.save!
+      def read_file(abs)
+        File.read(abs, encoding: "utf-8", invalid: :replace, undef: :replace)
       end
     end
   end

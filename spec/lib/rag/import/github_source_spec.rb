@@ -15,4 +15,12 @@ RSpec.describe Rag::Import::GithubSource do
     expect(source.content_hash).to eq(described_class.new("v7.1.5").content_hash)
     expect(source.content_hash).not_to eq(described_class.new("v8.0.2").content_hash)
   end
+
+  it "excludes test, dummy, and fixture files from ruby_files" do
+    source = described_class.new("v7.1.5")
+    allow(source).to receive(:extract_dir).and_return(Rails.root.join("spec/fixtures/files/mini_repo").to_s)
+    names = source.ruby_files.map { |f| File.basename(f) }
+    expect(names).to include("widget.rb")
+    expect(names).not_to include("widget_test.rb")
+  end
 end

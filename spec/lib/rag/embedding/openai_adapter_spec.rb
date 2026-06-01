@@ -14,4 +14,9 @@ RSpec.describe Rag::Embedding::OpenAIAdapter do
     expect(adapter.model).to eq("text-embedding-3-small")
     expect(adapter.dimensions).to eq(1536)
   end
+
+  it "wraps provider errors in Rag::Embedding::Error" do
+    allow(RubyLLM).to receive(:embed).and_raise(RuntimeError, "openai boom")
+    expect { adapter.embed(["a"]) }.to raise_error(Rag::Embedding::Error, /openai boom/)
+  end
 end

@@ -25,7 +25,14 @@ module Rag
       end
 
       def ruby_files
-        Dir[File.join(extract_dir, "**", "*.rb")]
+        Dir[File.join(extract_dir, "**", "*.rb")].reject do |path|
+          rel = "/#{relative_path(path)}"
+          rel.include?("/test/") ||
+            rel.include?("/spec/") ||
+            rel.include?("/dummy/") ||
+            rel.include?("/fixtures/") ||
+            rel.include?("/generators/templates/")
+        end
       end
 
       def guide_files

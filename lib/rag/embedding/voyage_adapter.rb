@@ -17,8 +17,12 @@ module Rag
           req.headers["Content-Type"] = "application/json"
           req.body = JSON.dump(input: Array(texts), model: MODEL, input_type: "document")
         end
-        raise Rag::Embedding::Error, "Voyage embedding failed: #{response.status}" unless response.success?
+        unless response.success?
+          raise Rag::Embedding::Error, "Voyage embedding failed: #{response.status}"
+        end
         response.body.fetch("data").map { |d| d.fetch("embedding") }
+      rescue Faraday::Error => e
+        raise Rag::Embedding::Error, e.message
       end
 
       def model = MODEL

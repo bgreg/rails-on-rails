@@ -22,4 +22,8 @@ RSpec.describe Rag::EmbedChunkJob, type: :job do
     described_class.perform_now(chunk.id)
     expect(Rag::CodeEmbedding.where(chunk_id: chunk.id).count).to eq(1)
   end
+
+  it "no-ops when the chunk no longer exists" do
+    expect { described_class.perform_now(-1) }.not_to raise_error
+  end
 end
