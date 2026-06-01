@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7d3b1"/>
+      <stop offset="1" stop-color="#d2b78d"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a5a36"/>
+      <stop offset="1" stop-color="#6b4427"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.62" r="0.6">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#ffba5c" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#ffba5c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flame" cx="0.5" cy="0.75" r="0.7">
+      <stop offset="0" stop-color="#fff2b0"/>
+      <stop offset="0.35" stop-color="#ffd24d"/>
+      <stop offset="0.7" stop-color="#ff8b27"/>
+      <stop offset="1" stop-color="#e0531c"/>
+    </radialGradient>
+    <linearGradient id="brick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8584a"/>
+      <stop offset="1" stop-color="#834235"/>
+    </linearGradient>
+  </defs>
+
+  <!-- room -->
+  <rect x="0" y="0" width="1200" height="500" fill="url(#wall)"/>
+  <rect x="0" y="500" width="1200" height="175" fill="url(#floor)"/>
+  <g stroke="#5b3a20" stroke-width="2" opacity="0.4">
+    <line x1="0" y1="540" x2="1200" y2="540"/>
+    <line x1="0" y1="590" x2="1200" y2="590"/>
+    <line x1="0" y1="640" x2="1200" y2="640"/>
+  </g>
+
+  <!-- warm glow from the fire -->
+  <rect x="0" y="0" width="1200" height="675" fill="url(#glow)"/>
+
+  <!-- cozy rug -->
+  <ellipse cx="600" cy="600" rx="430" ry="70" fill="#b14a3f"/>
+  <ellipse cx="600" cy="600" rx="360" ry="55" fill="none" stroke="#e7b65a" stroke-width="6"/>
+
+  <!-- fireplace -->
+  <g>
+    <rect x="470" y="250" width="260" height="280" rx="10" fill="url(#brick)"/>
+    <rect x="452" y="232" width="296" height="34" rx="6" fill="#6b4a2f"/>
+    <rect x="452" y="232" width="296" height="10" rx="5" fill="#7d5836"/>
+    <!-- hearth opening -->
+    <rect x="512" y="300" width="176" height="200" rx="10" fill="#241712"/>
+    <!-- logs -->
+    <rect x="540" y="452" width="120" height="20" rx="10" fill="#7a4a2a"/>
+    <rect x="556" y="436" width="100" height="18" rx="9" fill="#8a5733"/>
+    <!-- flames -->
+    <path d="M600 330 C645 365 648 405 626 452 C660 430 666 392 650 356 C690 396 686 452 642 486 C622 500 578 500 558 486 C516 454 520 398 556 360 C544 398 556 432 580 452 C556 406 566 364 600 330 Z" fill="url(#flame)"/>
+    <path d="M600 372 C622 396 624 420 610 448 C634 432 636 408 624 388 C606 420 590 432 590 432 C582 414 588 392 600 372 Z" fill="#fff0bf" opacity="0.9"/>
+    <!-- mantel decor -->
+    <circle cx="486" cy="216" r="9" fill="#caa24a"/>
+    <rect x="690" y="198" width="12" height="34" rx="3" fill="#caa24a"/>
+    <ellipse cx="696" cy="196" rx="5" ry="8" fill="#ffce5a"/>
+  </g>
+
+  <!-- LEFT armchair -->
+  <g>
+    <rect x="150" y="430" width="200" height="120" rx="26" fill="#3f6f8f"/>
+    <rect x="138" y="360" width="70" height="150" rx="26" fill="#4a7d9e"/>
+    <rect x="300" y="360" width="70" height="150" rx="26" fill="#356079"/>
+    <rect x="178" y="350" width="160" height="120" rx="26" fill="#5189aa"/>
+    <rect x="190" y="540" width="26" height="48" rx="8" fill="#2c4d61"/>
+    <rect x="300" y="540" width="26" height="48" rx="8" fill="#2c4d61"/>
+  </g>
+  <!-- LEFT train character -->
+  <g>
+    <!-- wheels -->
+    <circle cx="228" cy="470" r="16" fill="#2a2a2a"/>
+    <circle cx="288" cy="470" r="16" fill="#2a2a2a"/>
+    <circle cx="228" cy="470" r="6" fill="#cdd2d6"/>
+    <circle cx="288" cy="470" r="6" fill="#cdd2d6"/>
+    <!-- body -->
+    <rect x="196" y="372" width="128" height="92" rx="22" fill="#d8392f"/>
+    <rect x="196" y="372" width="128" height="26" rx="13" fill="#e85549"/>
+    <!-- cab -->
+    <rect x="286" y="338" width="46" height="70" rx="12" fill="#b62b23"/>
+    <rect x="294" y="348" width="30" height="26" rx="6" fill="#bfe3f2"/>
+    <!-- funnel -->
+    <rect x="214" y="338" width="26" height="40" rx="6" fill="#3a3a3a"/>
+    <ellipse cx="227" cy="336" rx="18" ry="7" fill="#4a4a4a"/>
+    <!-- face -->
+    <circle cx="236" cy="424" r="7" fill="#27313a"/>
+    <circle cx="270" cy="424" r="7" fill="#27313a"/>
+    <circle cx="238" cy="421" r="2" fill="#fff"/>
+    <circle cx="272" cy="421" r="2" fill="#fff"/>
+    <path d="M232 440 Q253 456 274 440" fill="none" stroke="#27313a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="220" cy="436" r="7" fill="#f2a3a3" opacity="0.7"/>
+    <circle cx="288" cy="436" r="7" fill="#f2a3a3" opacity="0.7"/>
+    <!-- mug -->
+    <rect x="320" y="430" width="22" height="18" rx="4" fill="#f4ead2"/>
+    <path d="M342 434 q10 0 10 8 t-10 8" fill="none" stroke="#f4ead2" stroke-width="4"/>
+    <ellipse cx="331" cy="430" rx="11" ry="3" fill="#7a4a2a"/>
+  </g>
+
+  <!-- RIGHT armchair -->
+  <g>
+    <rect x="850" y="430" width="200" height="120" rx="26" fill="#3f6f8f"/>
+    <rect x="830" y="360" width="70" height="150" rx="26" fill="#356079"/>
+    <rect x="992" y="360" width="70" height="150" rx="26" fill="#4a7d9e"/>
+    <rect x="862" y="350" width="160" height="120" rx="26" fill="#5189aa"/>
+    <rect x="874" y="540" width="26" height="48" rx="8" fill="#2c4d61"/>
+    <rect x="984" y="540" width="26" height="48" rx="8" fill="#2c4d61"/>
+  </g>
+  <!-- RIGHT train character -->
+  <g>
+    <circle cx="912" cy="470" r="16" fill="#2a2a2a"/>
+    <circle cx="972" cy="470" r="16" fill="#2a2a2a"/>
+    <circle cx="912" cy="470" r="6" fill="#cdd2d6"/>
+    <circle cx="972" cy="470" r="6" fill="#cdd2d6"/>
+    <rect x="876" y="372" width="128" height="92" rx="22" fill="#d8392f"/>
+    <rect x="876" y="372" width="128" height="26" rx="13" fill="#e85549"/>
+    <!-- cab on the inner side, facing the fire -->
+    <rect x="868" y="338" width="46" height="70" rx="12" fill="#b62b23"/>
+    <rect x="876" y="348" width="30" height="26" rx="6" fill="#bfe3f2"/>
+    <rect x="960" y="338" width="26" height="40" rx="6" fill="#3a3a3a"/>
+    <ellipse cx="973" cy="336" rx="18" ry="7" fill="#4a4a4a"/>
+    <circle cx="926" cy="424" r="7" fill="#27313a"/>
+    <circle cx="960" cy="424" r="7" fill="#27313a"/>
+    <circle cx="928" cy="421" r="2" fill="#fff"/>
+    <circle cx="962" cy="421" r="2" fill="#fff"/>
+    <path d="M922 440 Q943 456 964 440" fill="none" stroke="#27313a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="910" cy="436" r="7" fill="#f2a3a3" opacity="0.7"/>
+    <circle cx="978" cy="436" r="7" fill="#f2a3a3" opacity="0.7"/>
+    <!-- book in lap -->
+    <rect x="858" y="430" width="34" height="22" rx="3" fill="#2f6f5a"/>
+    <line x1="875" y1="430" x2="875" y2="452" stroke="#1f4d3e" stroke-width="2"/>
+  </g>
+
+  <!-- title -->
+  <text x="600" y="92" text-anchor="middle" font-size="58" font-weight="700" fill="#7a2f24">Rails on Rails</text>
+  <text x="600" y="128" text-anchor="middle" font-size="22" font-weight="400" fill="#7a2f24" opacity="0.8">a cozy RAG for understanding Rails, from the source</text>
+</svg>
