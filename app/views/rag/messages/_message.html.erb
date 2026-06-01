@@ -1,0 +1,12 @@
+<div class="message message--<%= message.role %>">
+  <strong><%= message.role %>:</strong>
+  <p><%= message.content %></p>
+  <% if message.citations.any? %>
+    <div class="citations">
+      <strong>Sources:</strong>
+      <% message.citations.each do |citation| %>
+        <div class="citation"><%= citation.chunk.citation %></div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

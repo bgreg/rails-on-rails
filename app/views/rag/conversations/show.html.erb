@@ -1,0 +1,10 @@
+<h1>Conversation</h1>
+<div id="messages">
+  <%= render @conversation.messages %>
+</div>
+
+<%= form_with url: conversation_messages_path(@conversation), scope: nil do |f| %>
+  <%= f.label :content, "Message" %>
+  <%= f.text_area :content, name: "content" %>
+  <%= f.submit "Ask" %>
+<% end %>
