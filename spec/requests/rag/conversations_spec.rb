@@ -6,7 +6,7 @@ RSpec.describe "Conversations", type: :request do
   before do
     retriever = instance_double(Rag::Retrieval::Retriever)
     allow(Rag::Retrieval::Retriever).to receive(:new).and_return(retriever)
-    allow(retriever).to receive(:retrieve).and_return([Rag::Retrieval::Hit.new(chunk: chunk, score: 0.9)])
+    allow(retriever).to receive(:retrieve).and_return([ Rag::Retrieval::Hit.new(chunk: chunk, score: 0.9) ])
     chat = instance_double(RubyLLM::Chat)
     allow(RubyLLM).to receive(:chat).and_return(chat)
     allow(chat).to receive(:with_instructions).and_return(chat)

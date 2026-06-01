@@ -7,8 +7,8 @@ RSpec.describe Rag::EmbedChunkJob, type: :job do
   before do
     allow(Rag::Embedding::Router).to receive(:default).and_return(router)
     allow(router).to receive(:embed)
-      .with([chunk.body], content_type: "code")
-      .and_return(Rag::Embedding::Result.new(vectors: [[0.5] * 1024], model: "voyage-code-3", dimensions: 1024))
+      .with([ chunk.body ], content_type: "code")
+      .and_return(Rag::Embedding::Result.new(vectors: [ [ 0.5 ] * 1024 ], model: "voyage-code-3", dimensions: 1024))
   end
 
   it "creates the code embedding and records the model on the chunk" do

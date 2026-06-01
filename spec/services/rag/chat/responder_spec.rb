@@ -7,7 +7,7 @@ RSpec.describe Rag::Chat::Responder do
   let(:chat) { instance_double(RubyLLM::Chat) }
 
   before do
-    allow(retriever).to receive(:retrieve).and_return([Rag::Retrieval::Hit.new(chunk: chunk, score: 0.9)])
+    allow(retriever).to receive(:retrieve).and_return([ Rag::Retrieval::Hit.new(chunk: chunk, score: 0.9) ])
     allow(RubyLLM).to receive(:chat).and_return(chat)
     allow(chat).to receive(:with_instructions).and_return(chat)
     allow(chat).to receive(:ask).and_return(double(content: "has_many is defined here."))

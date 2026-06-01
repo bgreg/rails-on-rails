@@ -7,7 +7,7 @@ module Rag
       chunk = Rag::Chunk.find_by(id: chunk_id)
       return unless chunk
 
-      result = Rag::Embedding::Router.default.embed([chunk.body], content_type: chunk.content_type)
+      result = Rag::Embedding::Router.default.embed([ chunk.body ], content_type: chunk.content_type)
       vector = result.vectors.first
 
       record = embedding_record_for(chunk)

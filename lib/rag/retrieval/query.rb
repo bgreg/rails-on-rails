@@ -12,7 +12,7 @@ module Rag
       end
 
       def content_types
-        @content_type ? [@content_type] : %w[code text]
+        @content_type ? [ @content_type ] : %w[code text]
       end
     end
   end

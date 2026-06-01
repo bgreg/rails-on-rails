@@ -28,7 +28,7 @@ module Rag
 
       def handle_namespace(node, nesting, kind)
         name = node.constant_path.slice
-        new_nesting = nesting + [name]
+        new_nesting = nesting + [ name ]
         body_nodes = node.body&.body || []
 
         @chunks << {
@@ -71,7 +71,7 @@ module Rag
         end
         header = node.location.slice.lines.first.to_s.strip
         decls = non_definitions.map { |n| n.location.slice }.join("\n")
-        [header, decls].reject(&:empty?).join("\n")
+        [ header, decls ].reject(&:empty?).join("\n")
       end
     end
   end

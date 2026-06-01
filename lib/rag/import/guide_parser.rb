@@ -34,7 +34,7 @@ module Rag
               next
             elsif line.start_with?("### ")
               h3 = line.delete_prefix("### ").strip
-              current = start_section([current_h2, h3].compact.join(" > "))
+              current = start_section([ current_h2, h3 ].compact.join(" > "))
               result << current
               i += 1
               next

@@ -8,6 +8,6 @@ RSpec.describe Rag::Retrieval::Query do
 
   it "honors an explicit content_type filter" do
     q = described_class.new(text: "x", content_type: "code")
-    expect(q.content_types).to eq(["code"])
+    expect(q.content_types).to eq([ "code" ])
   end
 end

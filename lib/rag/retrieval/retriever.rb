@@ -6,7 +6,7 @@ module Rag
       end
 
       def retrieve(query)
-        rankings = vector_rankings(query) + [keyword_ranking(query)]
+        rankings = vector_rankings(query) + [ keyword_ranking(query) ]
         chunk_ids = RRF.fuse(rankings, k: 60).first(query.limit)
         chunks = Rag::Chunk.where(id: chunk_ids).index_by(&:id)
         chunk_ids.filter_map { |id| chunks[id] }.map { |c| Hit.new(chunk: c, score: nil) }
@@ -16,7 +16,7 @@ module Rag
 
       def vector_rankings(query)
         query.content_types.map do |content_type|
-          vector = @embedder.embed([query.text], content_type: content_type).vectors.first
+          vector = @embedder.embed([ query.text ], content_type: content_type).vectors.first
           model = content_type == "code" ? Rag::CodeEmbedding : Rag::DocEmbedding
           scope = model.joins(:chunk)
           scope = scope.where(rag_chunks: { rails_version: query.rails_version }) if query.rails_version
