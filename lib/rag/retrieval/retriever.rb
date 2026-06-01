@@ -30,7 +30,11 @@ module Rag
         scope = Rag::Chunk.where(content_type: query.content_types)
         scope = scope.where(rails_version: query.rails_version) if query.rails_version
         ranked = scope.where("tsv @@ plainto_tsquery('english', ?)", query.text)
-        ranked.order(Arel.sql("ts_rank(tsv, plainto_tsquery('english', #{Rag::Chunk.connection.quote(query.text)})) DESC")).limit(query.limit).map(&:id)
+        tsq = Rag::Chunk.connection.quote(query.text)
+        ranked
+          .order(Arel.sql("ts_rank(tsv, plainto_tsquery('english', #{tsq})) DESC"))
+          .limit(query.limit)
+          .map(&:id)
       end
     end
   end
