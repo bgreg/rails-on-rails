@@ -1,7 +1,5 @@
 module Rag
   module Retrieval
-    Hit = Struct.new(:chunk, :score, keyword_init: true)
-
     class Retriever
       def initialize(embedder: Rag::Embedding::Router.default)
         @embedder = embedder
