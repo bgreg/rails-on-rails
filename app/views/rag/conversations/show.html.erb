@@ -3,8 +3,8 @@
   <%= render @conversation.messages %>
 </div>
 
-<%= form_with url: conversation_messages_path(@conversation), scope: nil do |f| %>
+<%= form_with url: conversation_messages_path(@conversation) do |f| %>
   <%= f.label :content, "Message" %>
-  <%= f.text_area :content, name: "content" %>
+  <%= f.text_area :content %>
   <%= f.submit "Ask" %>
 <% end %>

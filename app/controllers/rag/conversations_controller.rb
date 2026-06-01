@@ -5,14 +5,18 @@ module Rag
     end
 
     def create
-      @conversation = Rag::Conversation.create!(title: params.dig(:conversation, :title))
-      question = params.dig(:conversation, :message).to_s
-      Rag::Chat::Responder.new(conversation: @conversation).respond_to_question(question) if question.present?
-      redirect_to conversation_path(@conversation)
+      @conversation = Rag::Conversation.new(title: params.dig(:conversation, :title))
+      if @conversation.save
+        question = params.dig(:conversation, :message).to_s
+        Rag::Chat::Responder.new(conversation: @conversation).respond_to_question(question) if question.present?
+        redirect_to conversation_path(@conversation)
+      else
+        render :new, status: :unprocessable_entity
+      end
     end
 
     def show
-      @conversation = Rag::Conversation.find(params[:id])
+      @conversation = Rag::Conversation.includes(messages: { citations: :chunk }).find(params[:id])
     end
   end
 end
