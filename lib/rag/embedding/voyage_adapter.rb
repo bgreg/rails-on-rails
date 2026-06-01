@@ -17,7 +17,7 @@ module Rag
           req.headers["Content-Type"] = "application/json"
           req.body = JSON.dump(input: Array(texts), model: MODEL, input_type: "document")
         end
-        raise "Voyage embedding failed: #{response.status}" unless response.success?
+        raise Rag::Embedding::Error, "Voyage embedding failed: #{response.status}" unless response.success?
         response.body.fetch("data").map { |d| d.fetch("embedding") }
       end
 
@@ -28,7 +28,6 @@ module Rag
 
       def connection
         @connection ||= Faraday.new do |f|
-          f.request :json
           f.response :json
         end
       end

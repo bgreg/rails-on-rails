@@ -5,18 +5,11 @@ module Rag
       DIMENSIONS = 1536
 
       def embed(texts)
-        result = RubyLLM.embed(Array(texts), model: MODEL)
-        normalize(result.vectors, texts)
+        RubyLLM.embed(Array(texts), model: MODEL).vectors
       end
 
       def model = MODEL
       def dimensions = DIMENSIONS
-
-      private
-
-      def normalize(vectors, texts)
-        texts.is_a?(Array) ? vectors : [vectors]
-      end
     end
   end
 end

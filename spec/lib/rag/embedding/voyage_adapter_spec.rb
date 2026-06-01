@@ -18,4 +18,12 @@ RSpec.describe Rag::Embedding::VoyageAdapter do
     expect(adapter.model).to eq("voyage-code-3")
     expect(adapter.dimensions).to eq(1024)
   end
+
+  it "raises a Rag::Embedding::Error on a non-success response" do
+    conn = instance_double(Faraday::Connection)
+    response = instance_double(Faraday::Response, success?: false, status: 422)
+    allow(Faraday).to receive(:new).and_return(conn)
+    allow(conn).to receive(:post).and_return(response)
+    expect { adapter.embed(["x"]) }.to raise_error(Rag::Embedding::Error, /422/)
+  end
 end
