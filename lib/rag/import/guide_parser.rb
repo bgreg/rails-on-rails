@@ -10,26 +10,35 @@ module Rag
         result = []
         current = nil
         current_h2 = nil
+        in_fence = false
         lines = @markdown.lines.map(&:chomp)
         i = 0
         while i < lines.length
           line = lines[i]
-          nxt = lines[i + 1]
-          if setext?(nxt, "=") && !line.strip.empty?
-            i += 2
-            next
-          elsif setext?(nxt, "-") && !line.strip.empty?
-            current_h2 = line.strip
-            current = start_section(current_h2)
-            result << current
-            i += 2
-            next
-          elsif line.start_with?("### ")
-            h3 = line.delete_prefix("### ").strip
-            current = start_section([current_h2, h3].compact.join(" > "))
-            result << current
+          if line.start_with?("```")
+            in_fence = !in_fence
+            current[:body] << line << "\n" if current
             i += 1
             next
+          end
+          nxt = lines[i + 1]
+          unless in_fence
+            if setext?(nxt, "=") && !line.strip.empty?
+              i += 2
+              next
+            elsif setext?(nxt, "-") && !line.strip.empty?
+              current_h2 = line.strip
+              current = start_section(current_h2)
+              result << current
+              i += 2
+              next
+            elsif line.start_with?("### ")
+              h3 = line.delete_prefix("### ").strip
+              current = start_section([current_h2, h3].compact.join(" > "))
+              result << current
+              i += 1
+              next
+            end
           end
           current[:body] << line << "\n" if current
           i += 1

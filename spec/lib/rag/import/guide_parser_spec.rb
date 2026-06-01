@@ -21,4 +21,14 @@ RSpec.describe Rag::Import::GuideParser do
   it "tags every section with the guide name" do
     expect(sections).to all(include(guide_name: "active_record_querying"))
   end
+
+  it "does not treat dashed lines inside fenced code blocks as headings" do
+    markdown = Rails.root.join("spec/fixtures/files/guide_with_code.md").read
+    sections = described_class.new(markdown, guide_name: "querying").sections
+    paths = sections.map { |s| s[:heading_path] }
+    expect(paths).to contain_exactly("Explain", "Ordering")
+    explain = sections.find { |s| s[:heading_path] == "Explain" }
+    expect(explain[:body]).to include("QUERY PLAN")
+    expect(explain[:body]).to include("Nested Loop")
+  end
 end
