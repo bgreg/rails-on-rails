@@ -40,33 +40,21 @@ module Rag
       end
 
       def import_ruby_files(source, run)
-        @github.ruby_files.each do |abs|
-          rel = @github.relative_path(abs)
-          begin
-            body = read_file(abs)
-            if unchanged?(source, rel, body)
-              run.stats["documents_skipped"] += 1
-              run.save!
-              next
-            end
-            document = upsert_document(source, rel, "ruby_source", body)
-            document.chunks.delete_all
-            parsed = Rag::Import::RubyParser.new(body).chunks
-            ids = parsed.map { |c| create_code_chunk(source, document, c).id }
-            enqueue_batches(ids)
-            run.stats["chunks_created"] += parsed.size
-            run.stats["documents_seen"] += 1
-            run.save!
-          rescue => e
-            run.stats["documents_failed"] += 1
-            run.save!
-            Rails.logger.warn("Rag::Import skipped #{rel}: #{e.class} #{e.message}")
-          end
+        import_files(@github.ruby_files, source, run, "ruby_source") do |document, body|
+          Rag::Import::RubyParser.new(body).chunks.map { |c| create_code_chunk(source, document, c).id }
         end
       end
 
       def import_guides(source, run)
-        @github.guide_files.each do |abs|
+        import_files(@github.guide_files, source, run, "markdown_guide") do |document, body|
+          guide_name = File.basename(document.path, ".md")
+          Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
+            .map { |s| create_text_chunk(source, document, s).id }
+        end
+      end
+
+      def import_files(files, source, run, doc_type)
+        files.each do |abs|
           rel = @github.relative_path(abs)
           begin
             body = read_file(abs)
@@ -75,13 +63,11 @@ module Rag
               run.save!
               next
             end
-            document = upsert_document(source, rel, "markdown_guide", body)
+            document = upsert_document(source, rel, doc_type, body)
             document.chunks.delete_all
-            guide_name = File.basename(rel, ".md")
-            sections = Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
-            ids = sections.map { |s| create_text_chunk(source, document, s).id }
+            ids = yield(document, body)
             enqueue_batches(ids)
-            run.stats["chunks_created"] += sections.size
+            run.stats["chunks_created"] += ids.size
             run.stats["documents_seen"] += 1
             run.save!
           rescue => e

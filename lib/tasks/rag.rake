@@ -18,11 +18,13 @@ namespace :rag do
       puts "Import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
     end
 
-    desc "Import all six major Rails versions, e.g. rag:import:all[voyage]"
+    desc "Import the latest stable Rails 6, 7, and 8, e.g. rag:import:all[voyage]"
     task :all, [ :provider ] => :environment do |_t, args|
       provider = args[:provider] || Rag::Config.code_embed_provider
       rag_guard_code_provider!(provider)
-      %w[v6.0.6.1 v6.1.7.10 v7.0.8.7 v7.1.5 v7.2.2 v8.0.2].each do |tag|
+      tags = Rag::Import::RailsVersions.latest_stable
+      puts "Latest stable tags: #{tags.join(', ')}"
+      tags.each do |tag|
         puts "Importing #{tag} (code provider: #{provider})..."
         Rake::Task["rag:import:rails"].reenable
         Rake::Task["rag:import:rails"].invoke(tag, provider)
@@ -33,7 +35,11 @@ namespace :rag do
   desc "Re-embed chunks whose vector is missing or was produced by a model other than the current config"
   task reindex: :environment do
     code_store = Rag::Embedding::Stores.for(content_type: "code")
-    wanted_code = Rag::Config.code_embed_provider == "voyage" ? "voyage-code-3" : Rag::Config.code_embed_model
+    wanted_code = if Rag::Config.code_embed_provider == "voyage"
+      Rag::Embedding::VoyageAdapter::MODEL
+    else
+      Rag::Config.code_embed_model
+    end
     ids = []
     Rag::Chunk.find_each do |chunk|
       present = if chunk.content_type == "code"
