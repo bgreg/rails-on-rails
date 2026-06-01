@@ -3,8 +3,9 @@ require "digest"
 module Rag
   module Import
     class Pipeline
-      def initialize(github)
+      def initialize(github, code_provider: nil)
         @github = github
+        @code_provider = code_provider
       end
 
       def import!
@@ -39,32 +40,21 @@ module Rag
       end
 
       def import_ruby_files(source, run)
-        @github.ruby_files.each do |abs|
-          rel = @github.relative_path(abs)
-          begin
-            body = read_file(abs)
-            if unchanged?(source, rel, body)
-              run.stats["documents_skipped"] += 1
-              run.save!
-              next
-            end
-            document = upsert_document(source, rel, "ruby_source", body)
-            document.chunks.delete_all
-            parsed = Rag::Import::RubyParser.new(body).chunks
-            parsed.each { |c| create_code_chunk(source, document, c) }
-            run.stats["chunks_created"] += parsed.size
-            run.stats["documents_seen"] += 1
-            run.save!
-          rescue => e
-            run.stats["documents_failed"] += 1
-            run.save!
-            Rails.logger.warn("Rag::Import skipped #{rel}: #{e.class} #{e.message}")
-          end
+        import_files(@github.ruby_files, source, run, "ruby_source") do |document, body|
+          Rag::Import::RubyParser.new(body).chunks.map { |c| create_code_chunk(source, document, c).id }
         end
       end
 
       def import_guides(source, run)
-        @github.guide_files.each do |abs|
+        import_files(@github.guide_files, source, run, "markdown_guide") do |document, body|
+          guide_name = File.basename(document.path, ".md")
+          Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
+            .map { |s| create_text_chunk(source, document, s).id }
+        end
+      end
+
+      def import_files(files, source, run, doc_type)
+        files.each do |abs|
           rel = @github.relative_path(abs)
           begin
             body = read_file(abs)
@@ -73,12 +63,11 @@ module Rag
               run.save!
               next
             end
-            document = upsert_document(source, rel, "markdown_guide", body)
+            document = upsert_document(source, rel, doc_type, body)
             document.chunks.delete_all
-            guide_name = File.basename(rel, ".md")
-            sections = Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
-            sections.each { |s| create_text_chunk(source, document, s) }
-            run.stats["chunks_created"] += sections.size
+            ids = yield(document, body)
+            enqueue_batches(ids)
+            run.stats["chunks_created"] += ids.size
             run.stats["documents_seen"] += 1
             run.save!
           rescue => e
@@ -90,20 +79,24 @@ module Rag
       end
 
       def create_code_chunk(source, document, data)
-        chunk = source.chunks.create!(
+        source.chunks.create!(
           document: document, content_type: "code", chunk_kind: data[:chunk_kind],
           body: data[:body], start_line: data[:start_line], end_line: data[:end_line],
           symbol_metadata: data[:symbol_metadata] || {}, rails_version: source.rails_version
         )
-        Rag::EmbedChunkJob.perform_later(chunk.id)
       end
 
       def create_text_chunk(source, document, section)
-        chunk = source.chunks.create!(
+        source.chunks.create!(
           document: document, content_type: "text", chunk_kind: "guide_section",
           body: section[:body], heading_path: section[:heading_path], rails_version: source.rails_version
         )
-        Rag::EmbedChunkJob.perform_later(chunk.id)
+      end
+
+      def enqueue_batches(chunk_ids)
+        chunk_ids.each_slice(Rag::Config.embed_batch_size) do |batch|
+          Rag::EmbedChunkJob.perform_later(batch, code_provider: @code_provider)
+        end
       end
 
       def upsert_document(source, path, doc_type, body)

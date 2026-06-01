@@ -1,26 +1,56 @@
+def rag_guard_code_provider!(provider)
+  unless Rag::Config::CODE_PROVIDER_DIMS.key?(provider)
+    abort("Unknown code provider '#{provider}'. Valid: #{Rag::Config::CODE_PROVIDER_DIMS.keys.join(', ')}.")
+  end
+  return unless provider == "voyage" && ENV["VOYAGE_API_KEY"].to_s.strip.empty?
+
+  abort("Provider 'voyage' needs VOYAGE_API_KEY to be set.")
+end
+
 namespace :rag do
   namespace :import do
-    desc "Import one Rails version (source + guides) by tag, e.g. rag:import:rails[v7.1.5]"
-    task :rails, [ :tag ] => :environment do |_t, args|
+    desc "Import one Rails version by tag and code provider, e.g. rag:import:rails[v7.1.5,voyage]"
+    task :rails, [ :tag, :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
       github = Rag::Import::GithubSource.new(args.fetch(:tag))
-      run = Rag::Import::Pipeline.new(github).import!
-      puts "Import #{run.status}: #{run.stats.to_json}"
+      run = Rag::Import::Pipeline.new(github, code_provider: provider).import!
+      puts "Import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
     end
 
-    desc "Import all six major Rails versions"
-    task all: :environment do
-      %w[v6.0.6.1 v6.1.7.10 v7.0.8.7 v7.1.5 v7.2.2 v8.0.2].each do |tag|
-        puts "Importing #{tag}..."
+    desc "Import the latest stable Rails 6, 7, and 8, e.g. rag:import:all[voyage]"
+    task :all, [ :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      tags = Rag::Import::RailsVersions.latest_stable
+      puts "Latest stable tags: #{tags.join(', ')}"
+      tags.each do |tag|
+        puts "Importing #{tag} (code provider: #{provider})..."
         Rake::Task["rag:import:rails"].reenable
-        Rake::Task["rag:import:rails"].invoke(tag)
+        Rake::Task["rag:import:rails"].invoke(tag, provider)
       end
     end
   end
 
-  desc "Re-embed chunks missing an embedding (embedding_model is null)"
+  desc "Re-embed chunks whose vector is missing or was produced by a model other than the current config"
   task reindex: :environment do
-    Rag::Chunk.where(embedding_model: nil).find_each { |c| Rag::EmbedChunkJob.perform_later(c.id) }
-    puts "Enqueued re-embedding for chunks missing embeddings."
+    code_store = Rag::Embedding::Stores.for(content_type: "code")
+    wanted_code = if Rag::Config.code_embed_provider == "voyage"
+      Rag::Embedding::VoyageAdapter::MODEL
+    else
+      Rag::Config.code_embed_model
+    end
+    ids = []
+    Rag::Chunk.find_each do |chunk|
+      present = if chunk.content_type == "code"
+        code_store.exists?(chunk_id: chunk.id, embed_model: wanted_code)
+      else
+        Rag::DocEmbedding.exists?(chunk_id: chunk.id, embed_model: Rag::Config.text_embed_model)
+      end
+      ids << chunk.id unless present
+    end
+    ids.each_slice(Rag::Config.embed_batch_size) { |batch| Rag::EmbedChunkJob.perform_later(batch) }
+    puts "Enqueued #{ids.size} chunks for (re)embedding."
   end
 
   desc "Ask a question against the RAG corpus (CLI smoke test): rag:ask['how does has_many work?']"
@@ -28,7 +58,7 @@ namespace :rag do
     question = args.fetch(:question)
     hits = Rag::Retrieval::Retriever.new.retrieve(Rag::Retrieval::Query.new(text: question))
     builder = Rag::Chat::PromptBuilder.new(question: question, hits: hits)
-    chat = RubyLLM.chat
+    chat = RubyLLM.chat(model: Rag::Config.chat_model)
     chat.with_instructions(builder.system_instructions)
     answer = chat.ask(builder.context_block)
     puts answer.content

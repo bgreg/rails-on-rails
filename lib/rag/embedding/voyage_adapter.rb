@@ -11,7 +11,7 @@ module Rag
         @api_key = api_key
       end
 
-      def embed(texts)
+      def embed(texts, input_type: "document")
         response = connection.post(ENDPOINT) do |req|
           req.headers["Authorization"] = "Bearer #{@api_key}"
           req.headers["Content-Type"] = "application/json"
@@ -27,6 +27,7 @@ module Rag
 
       def model = MODEL
       def dimensions = DIMENSIONS
+      def version = MODEL
 
       private
 

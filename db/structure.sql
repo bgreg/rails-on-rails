@@ -58,8 +58,6 @@ CREATE TABLE public.rag_chunks (
     annotation text,
     rails_version character varying,
     token_count integer,
-    embedding_model character varying,
-    embedding_dims integer,
     tsv tsvector GENERATED ALWAYS AS (to_tsvector('english'::regconfig, body)) STORED,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
@@ -92,7 +90,10 @@ ALTER SEQUENCE public.rag_chunks_id_seq OWNED BY public.rag_chunks.id;
 CREATE TABLE public.rag_code_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.vector(1024) NOT NULL,
+    embedding public.halfvec(3584) NOT NULL,
+    embed_model character varying NOT NULL,
+    embed_model_version character varying NOT NULL,
+    embed_dims integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -155,7 +156,10 @@ ALTER SEQUENCE public.rag_conversations_id_seq OWNED BY public.rag_conversations
 CREATE TABLE public.rag_doc_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.vector(1536) NOT NULL,
+    embedding public.halfvec(1024) NOT NULL,
+    embed_model character varying NOT NULL,
+    embed_model_version character varying NOT NULL,
+    embed_dims integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -356,6 +360,41 @@ ALTER SEQUENCE public.rag_sources_id_seq OWNED BY public.rag_sources.id;
 
 
 --
+-- Name: rag_voyage_code_embeddings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rag_voyage_code_embeddings (
+    id bigint NOT NULL,
+    chunk_id bigint NOT NULL,
+    embedding public.halfvec(1024) NOT NULL,
+    embed_model character varying NOT NULL,
+    embed_model_version character varying NOT NULL,
+    embed_dims integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: rag_voyage_code_embeddings_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rag_voyage_code_embeddings_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rag_voyage_code_embeddings_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rag_voyage_code_embeddings_id_seq OWNED BY public.rag_voyage_code_embeddings.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -425,6 +464,13 @@ ALTER TABLE ONLY public.rag_messages ALTER COLUMN id SET DEFAULT nextval('public
 --
 
 ALTER TABLE ONLY public.rag_sources ALTER COLUMN id SET DEFAULT nextval('public.rag_sources_id_seq'::regclass);
+
+
+--
+-- Name: rag_voyage_code_embeddings id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rag_voyage_code_embeddings ALTER COLUMN id SET DEFAULT nextval('public.rag_voyage_code_embeddings_id_seq'::regclass);
 
 
 --
@@ -508,11 +554,40 @@ ALTER TABLE ONLY public.rag_sources
 
 
 --
+-- Name: rag_voyage_code_embeddings rag_voyage_code_embeddings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rag_voyage_code_embeddings
+    ADD CONSTRAINT rag_voyage_code_embeddings_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.schema_migrations
     ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (version);
+
+
+--
+-- Name: idx_code_embeddings_variant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_code_embeddings_variant ON public.rag_code_embeddings USING btree (chunk_id, embed_model, embed_model_version);
+
+
+--
+-- Name: idx_doc_embeddings_variant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_doc_embeddings_variant ON public.rag_doc_embeddings USING btree (chunk_id, embed_model, embed_model_version);
+
+
+--
+-- Name: idx_voyage_code_embeddings_variant; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_voyage_code_embeddings_variant ON public.rag_voyage_code_embeddings USING btree (chunk_id, embed_model, embed_model_version);
 
 
 --
@@ -540,28 +615,28 @@ CREATE INDEX index_rag_chunks_on_tsv ON public.rag_chunks USING gin (tsv);
 -- Name: index_rag_code_embeddings_on_chunk_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_rag_code_embeddings_on_chunk_id ON public.rag_code_embeddings USING btree (chunk_id);
+CREATE INDEX index_rag_code_embeddings_on_chunk_id ON public.rag_code_embeddings USING btree (chunk_id);
 
 
 --
 -- Name: index_rag_code_embeddings_on_embedding; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_rag_code_embeddings_on_embedding ON public.rag_code_embeddings USING hnsw (embedding public.vector_cosine_ops);
+CREATE INDEX index_rag_code_embeddings_on_embedding ON public.rag_code_embeddings USING hnsw (embedding public.halfvec_cosine_ops);
 
 
 --
 -- Name: index_rag_doc_embeddings_on_chunk_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_rag_doc_embeddings_on_chunk_id ON public.rag_doc_embeddings USING btree (chunk_id);
+CREATE INDEX index_rag_doc_embeddings_on_chunk_id ON public.rag_doc_embeddings USING btree (chunk_id);
 
 
 --
 -- Name: index_rag_doc_embeddings_on_embedding; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_rag_doc_embeddings_on_embedding ON public.rag_doc_embeddings USING hnsw (embedding public.vector_cosine_ops);
+CREATE INDEX index_rag_doc_embeddings_on_embedding ON public.rag_doc_embeddings USING hnsw (embedding public.halfvec_cosine_ops);
 
 
 --
@@ -600,6 +675,20 @@ CREATE INDEX index_rag_messages_on_conversation_id ON public.rag_messages USING 
 
 
 --
+-- Name: index_rag_voyage_code_embeddings_on_chunk_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rag_voyage_code_embeddings_on_chunk_id ON public.rag_voyage_code_embeddings USING btree (chunk_id);
+
+
+--
+-- Name: index_rag_voyage_code_embeddings_on_embedding; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rag_voyage_code_embeddings_on_embedding ON public.rag_voyage_code_embeddings USING hnsw (embedding public.halfvec_cosine_ops);
+
+
+--
 -- Name: rag_import_runs fk_rails_18201bc6ab; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -621,6 +710,14 @@ ALTER TABLE ONLY public.rag_chunks
 
 ALTER TABLE ONLY public.rag_message_citations
     ADD CONSTRAINT fk_rails_37e264464a FOREIGN KEY (chunk_id) REFERENCES public.rag_chunks(id);
+
+
+--
+-- Name: rag_voyage_code_embeddings fk_rails_47e653ccf2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rag_voyage_code_embeddings
+    ADD CONSTRAINT fk_rails_47e653ccf2 FOREIGN KEY (chunk_id) REFERENCES public.rag_chunks(id);
 
 
 --

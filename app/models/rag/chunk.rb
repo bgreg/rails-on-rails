@@ -2,8 +2,9 @@ module Rag
   class Chunk < ApplicationRecord
     belongs_to :document
     belongs_to :source
-    has_one :code_embedding, dependent: :destroy
-    has_one :doc_embedding, dependent: :destroy
+    has_many :code_embeddings, dependent: :destroy
+    has_many :voyage_code_embeddings, dependent: :destroy
+    has_many :doc_embeddings, dependent: :destroy
 
     validates :content_type, :chunk_kind, :body, presence: true
     validates :content_type, inclusion: { in: %w[code text] }
