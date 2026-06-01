@@ -3,8 +3,9 @@ require "digest"
 module Rag
   module Import
     class Pipeline
-      def initialize(github)
+      def initialize(github, code_provider: nil)
         @github = github
+        @code_provider = code_provider
       end
 
       def import!
@@ -51,7 +52,8 @@ module Rag
             document = upsert_document(source, rel, "ruby_source", body)
             document.chunks.delete_all
             parsed = Rag::Import::RubyParser.new(body).chunks
-            parsed.each { |c| create_code_chunk(source, document, c) }
+            ids = parsed.map { |c| create_code_chunk(source, document, c).id }
+            enqueue_batches(ids)
             run.stats["chunks_created"] += parsed.size
             run.stats["documents_seen"] += 1
             run.save!
@@ -77,7 +79,8 @@ module Rag
             document.chunks.delete_all
             guide_name = File.basename(rel, ".md")
             sections = Rag::Import::GuideParser.new(body, guide_name: guide_name).sections
-            sections.each { |s| create_text_chunk(source, document, s) }
+            ids = sections.map { |s| create_text_chunk(source, document, s).id }
+            enqueue_batches(ids)
             run.stats["chunks_created"] += sections.size
             run.stats["documents_seen"] += 1
             run.save!
@@ -90,20 +93,24 @@ module Rag
       end
 
       def create_code_chunk(source, document, data)
-        chunk = source.chunks.create!(
+        source.chunks.create!(
           document: document, content_type: "code", chunk_kind: data[:chunk_kind],
           body: data[:body], start_line: data[:start_line], end_line: data[:end_line],
           symbol_metadata: data[:symbol_metadata] || {}, rails_version: source.rails_version
         )
-        Rag::EmbedChunkJob.perform_later(chunk.id)
       end
 
       def create_text_chunk(source, document, section)
-        chunk = source.chunks.create!(
+        source.chunks.create!(
           document: document, content_type: "text", chunk_kind: "guide_section",
           body: section[:body], heading_path: section[:heading_path], rails_version: source.rails_version
         )
-        Rag::EmbedChunkJob.perform_later(chunk.id)
+      end
+
+      def enqueue_batches(chunk_ids)
+        chunk_ids.each_slice(Rag::Config.embed_batch_size) do |batch|
+          Rag::EmbedChunkJob.perform_later(batch, code_provider: @code_provider)
+        end
       end
 
       def upsert_document(source, path, doc_type, body)

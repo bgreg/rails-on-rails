@@ -8,27 +8,27 @@ RSpec.describe Rag::EmbedChunkJob, type: :job do
   before do
     allow(Rag::Embedding::Router).to receive(:default).and_return(router)
     allow(router).to receive(:embed)
-      .with([ chunk.body ], content_type: "code")
-      .and_return(Rag::Embedding::Result.new(vectors: [ [ 0.5 ] * dims ], model: "mxbai-embed-large",
+      .with([ chunk.body ], content_type: "code", input_type: "document")
+      .and_return(Rag::Embedding::Result.new(vectors: [ [ 0.5 ] * dims ], model: "nomic-ai/nomic-embed-code",
                                              dimensions: dims, version: "digest123"))
   end
 
-  it "creates the code embedding and records model, version, and dims on the vector row" do
-    described_class.perform_now(chunk.id)
-    embedding = chunk.reload.code_embedding
+  it "stores the embedding as a variant row with model, version, and dims" do
+    described_class.perform_now([ chunk.id ])
+    embedding = Rag::CodeEmbedding.find_by(chunk_id: chunk.id, embed_model: "nomic-ai/nomic-embed-code",
+                                           embed_model_version: "digest123")
     expect(embedding.embedding.size).to eq(dims)
-    expect(embedding.embed_model).to eq("mxbai-embed-large")
-    expect(embedding.embed_model_version).to eq("digest123")
     expect(embedding.embed_dims).to eq(dims)
   end
 
-  it "is idempotent: re-running does not duplicate the embedding" do
-    described_class.perform_now(chunk.id)
-    described_class.perform_now(chunk.id)
-    expect(Rag::CodeEmbedding.where(chunk_id: chunk.id).count).to eq(1)
+  it "is idempotent per variant: re-running does not duplicate the row" do
+    described_class.perform_now([ chunk.id ])
+    described_class.perform_now([ chunk.id ])
+    expect(Rag::CodeEmbedding.where(chunk_id: chunk.id, embed_model: "nomic-ai/nomic-embed-code",
+                                    embed_model_version: "digest123").count).to eq(1)
   end
 
-  it "no-ops when the chunk no longer exists" do
-    expect { described_class.perform_now(-1) }.not_to raise_error
+  it "no-ops when no chunks exist" do
+    expect { described_class.perform_now([ -1 ]) }.not_to raise_error
   end
 end

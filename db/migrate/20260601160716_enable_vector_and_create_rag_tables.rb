@@ -44,25 +44,39 @@ class EnableVectorAndCreateRagTables < ActiveRecord::Migration[8.0]
     add_index :rag_chunks, :tsv, using: :gin
 
     create_table :rag_code_embeddings do |t|
-      t.references :chunk, null: false, foreign_key: { to_table: :rag_chunks },
-                   index: { unique: true }
-      t.column :embedding, "halfvec(#{Rag::Config.code_embed_dims})", null: false
+      t.references :chunk, null: false, foreign_key: { to_table: :rag_chunks }
+      t.column :embedding, "halfvec(#{Rag::Config::CODE_PROVIDER_DIMS.fetch('nomic')})", null: false
       t.string :embed_model, null: false
       t.string :embed_model_version, null: false
       t.integer :embed_dims, null: false
       t.timestamps
     end
+    add_index :rag_code_embeddings, [ :chunk_id, :embed_model, :embed_model_version ],
+              unique: true, name: "idx_code_embeddings_variant"
     add_index :rag_code_embeddings, :embedding, using: :hnsw, opclass: :halfvec_cosine_ops
 
+    create_table :rag_voyage_code_embeddings do |t|
+      t.references :chunk, null: false, foreign_key: { to_table: :rag_chunks }
+      t.column :embedding, "halfvec(#{Rag::Config::CODE_PROVIDER_DIMS.fetch('voyage')})", null: false
+      t.string :embed_model, null: false
+      t.string :embed_model_version, null: false
+      t.integer :embed_dims, null: false
+      t.timestamps
+    end
+    add_index :rag_voyage_code_embeddings, [ :chunk_id, :embed_model, :embed_model_version ],
+              unique: true, name: "idx_voyage_code_embeddings_variant"
+    add_index :rag_voyage_code_embeddings, :embedding, using: :hnsw, opclass: :halfvec_cosine_ops
+
     create_table :rag_doc_embeddings do |t|
-      t.references :chunk, null: false, foreign_key: { to_table: :rag_chunks },
-                   index: { unique: true }
+      t.references :chunk, null: false, foreign_key: { to_table: :rag_chunks }
       t.column :embedding, "halfvec(#{Rag::Config.text_embed_dims})", null: false
       t.string :embed_model, null: false
       t.string :embed_model_version, null: false
       t.integer :embed_dims, null: false
       t.timestamps
     end
+    add_index :rag_doc_embeddings, [ :chunk_id, :embed_model, :embed_model_version ],
+              unique: true, name: "idx_doc_embeddings_variant"
     add_index :rag_doc_embeddings, :embedding, using: :hnsw, opclass: :halfvec_cosine_ops
 
     create_table :rag_conversations do |t|

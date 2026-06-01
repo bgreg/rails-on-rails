@@ -14,12 +14,26 @@ module Rag
       end
 
       def self.default
-        new(
-          code: OllamaAdapter.new(model: Rag::Config.code_embed_model, dimensions: Rag::Config.code_embed_dims,
-                                  base: Rag::Config.code_embed_base),
-          text: OllamaAdapter.new(model: Rag::Config.text_embed_model, dimensions: Rag::Config.text_embed_dims,
-                                  base: Rag::Config.text_embed_base)
-        )
+        build(code_provider: Rag::Config.code_embed_provider)
+      end
+
+      def self.build(code_provider:)
+        new(code: code_adapter(code_provider), text: text_adapter)
+      end
+
+      def self.code_adapter(provider)
+        case provider.to_s
+        when "voyage"
+          VoyageAdapter.new
+        else
+          OllamaAdapter.new(model: Rag::Config.code_embed_model, dimensions: Rag::Config.code_embed_dims,
+                            base: Rag::Config.code_embed_base)
+        end
+      end
+
+      def self.text_adapter
+        OllamaAdapter.new(model: Rag::Config.text_embed_model, dimensions: Rag::Config.text_embed_dims,
+                          base: Rag::Config.text_embed_base)
       end
     end
   end

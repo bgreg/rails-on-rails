@@ -1,40 +1,50 @@
+def rag_guard_code_provider!(provider)
+  unless Rag::Config::CODE_PROVIDER_DIMS.key?(provider)
+    abort("Unknown code provider '#{provider}'. Valid: #{Rag::Config::CODE_PROVIDER_DIMS.keys.join(', ')}.")
+  end
+  return unless provider == "voyage" && ENV["VOYAGE_API_KEY"].to_s.strip.empty?
+
+  abort("Provider 'voyage' needs VOYAGE_API_KEY to be set.")
+end
+
 namespace :rag do
   namespace :import do
-    desc "Import one Rails version (source + guides) by tag, e.g. rag:import:rails[v7.1.5]"
-    task :rails, [ :tag ] => :environment do |_t, args|
+    desc "Import one Rails version by tag and code provider, e.g. rag:import:rails[v7.1.5,voyage]"
+    task :rails, [ :tag, :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
       github = Rag::Import::GithubSource.new(args.fetch(:tag))
-      run = Rag::Import::Pipeline.new(github).import!
-      puts "Import #{run.status}: #{run.stats.to_json}"
+      run = Rag::Import::Pipeline.new(github, code_provider: provider).import!
+      puts "Import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
     end
 
-    desc "Import all six major Rails versions"
-    task all: :environment do
+    desc "Import all six major Rails versions, e.g. rag:import:all[voyage]"
+    task :all, [ :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
       %w[v6.0.6.1 v6.1.7.10 v7.0.8.7 v7.1.5 v7.2.2 v8.0.2].each do |tag|
-        puts "Importing #{tag}..."
+        puts "Importing #{tag} (code provider: #{provider})..."
         Rake::Task["rag:import:rails"].reenable
-        Rake::Task["rag:import:rails"].invoke(tag)
+        Rake::Task["rag:import:rails"].invoke(tag, provider)
       end
     end
   end
 
   desc "Re-embed chunks whose vector is missing or was produced by a model other than the current config"
   task reindex: :environment do
-    enqueued = 0
-    Rag::Chunk.includes(:code_embedding, :doc_embedding).find_each do |chunk|
-      if chunk.content_type == "code"
-        embedding = chunk.code_embedding
-        wanted = Rag::Config.code_embed_model
+    code_store = Rag::Embedding::Stores.for(content_type: "code")
+    wanted_code = Rag::Config.code_embed_provider == "voyage" ? "voyage-code-3" : Rag::Config.code_embed_model
+    ids = []
+    Rag::Chunk.find_each do |chunk|
+      present = if chunk.content_type == "code"
+        code_store.exists?(chunk_id: chunk.id, embed_model: wanted_code)
       else
-        embedding = chunk.doc_embedding
-        wanted = Rag::Config.text_embed_model
+        Rag::DocEmbedding.exists?(chunk_id: chunk.id, embed_model: Rag::Config.text_embed_model)
       end
-
-      next if embedding && embedding.embed_model == wanted
-
-      Rag::EmbedChunkJob.perform_later(chunk.id)
-      enqueued += 1
+      ids << chunk.id unless present
     end
-    puts "Enqueued #{enqueued} chunks for (re)embedding."
+    ids.each_slice(Rag::Config.embed_batch_size) { |batch| Rag::EmbedChunkJob.perform_later(batch) }
+    puts "Enqueued #{ids.size} chunks for (re)embedding."
   end
 
   desc "Ask a question against the RAG corpus (CLI smoke test): rag:ask['how does has_many work?']"
