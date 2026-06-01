@@ -16,7 +16,7 @@ module Rag
 
       def vector_rankings(query)
         query.content_types.map do |content_type|
-          vector = @embedder.embed([ query.text ], content_type: content_type).vectors.first
+          vector = @embedder.embed([ query.text ], content_type: content_type, input_type: "query").vectors.first
           model = content_type == "code" ? Rag::CodeEmbedding : Rag::DocEmbedding
           scope = model.joins(:chunk)
           scope = scope.where(rag_chunks: { rails_version: query.rails_version }) if query.rails_version

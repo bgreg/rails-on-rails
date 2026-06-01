@@ -22,7 +22,7 @@ RSpec.describe Rag::Retrieval::Retriever do
 
   before do
     allow(router).to receive(:embed)
-      .with([ "has_many association" ], content_type: "code")
+      .with([ "has_many association" ], content_type: "code", input_type: "query")
       .and_return(Rag::Embedding::Result.new(vectors: [ [ 0.9 ] + [ 0.0 ] * (dims - 1) ],
                                              model: "test-code", dimensions: dims, version: "v1"))
   end

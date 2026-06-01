@@ -9,9 +9,9 @@ module Rag
         @base = base
       end
 
-      def embed(texts)
+      def embed(texts, input_type: "document")
         response = connection.post("/api/embed") do |req|
-          req.body = { model: @model, input: Array(texts) }
+          req.body = { model: @model, input: Array(texts), input_type: input_type }
         end
         unless response.success?
           raise Rag::Embedding::Error, "Ollama embedding failed: #{response.status}"

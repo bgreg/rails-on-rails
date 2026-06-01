@@ -90,7 +90,7 @@ ALTER SEQUENCE public.rag_chunks_id_seq OWNED BY public.rag_chunks.id;
 CREATE TABLE public.rag_code_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.halfvec(1024) NOT NULL,
+    embedding public.halfvec(3584) NOT NULL,
     embed_model character varying NOT NULL,
     embed_model_version character varying NOT NULL,
     embed_dims integer NOT NULL,
@@ -156,7 +156,7 @@ ALTER SEQUENCE public.rag_conversations_id_seq OWNED BY public.rag_conversations
 CREATE TABLE public.rag_doc_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.halfvec(768) NOT NULL,
+    embedding public.halfvec(1024) NOT NULL,
     embed_model character varying NOT NULL,
     embed_model_version character varying NOT NULL,
     embed_dims integer NOT NULL,

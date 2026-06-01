@@ -10,7 +10,7 @@ RSpec.describe Rag::Embedding::Router do
   subject(:router) { described_class.new(code: code_adapter, text: text_adapter) }
 
   it "routes code content to the code adapter and carries model/dims/version" do
-    expect(code_adapter).to receive(:embed).with([ "def x; end" ]).and_return([ [ 0.1 ] * 1024 ])
+    expect(code_adapter).to receive(:embed).with([ "def x; end" ], input_type: "document").and_return([ [ 0.1 ] * 1024 ])
     result = router.embed([ "def x; end" ], content_type: "code")
     expect(result.vectors).to eq([ [ 0.1 ] * 1024 ])
     expect(result.model).to eq("mxbai-embed-large")
@@ -19,7 +19,7 @@ RSpec.describe Rag::Embedding::Router do
   end
 
   it "routes text content to the text adapter" do
-    expect(text_adapter).to receive(:embed).with([ "hello" ]).and_return([ [ 0.2 ] * 768 ])
+    expect(text_adapter).to receive(:embed).with([ "hello" ], input_type: "document").and_return([ [ 0.2 ] * 768 ])
     result = router.embed([ "hello" ], content_type: "text")
     expect(result.model).to eq("nomic-embed-text")
     expect(result.dimensions).to eq(768)
