@@ -12,7 +12,7 @@ module Rag
           hits = @retriever.retrieve(Rag::Retrieval::Query.new(text: question))
           builder = PromptBuilder.new(question: question, hits: hits)
 
-          chat = RubyLLM.chat
+          chat = RubyLLM.chat(model: Rag::Config.chat_model)
           chat.with_instructions(builder.system_instructions)
           message = chat.ask(builder.context_block)
 

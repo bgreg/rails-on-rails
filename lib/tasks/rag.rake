@@ -17,10 +17,24 @@ namespace :rag do
     end
   end
 
-  desc "Re-embed chunks missing an embedding (embedding_model is null)"
+  desc "Re-embed chunks whose vector is missing or was produced by a model other than the current config"
   task reindex: :environment do
-    Rag::Chunk.where(embedding_model: nil).find_each { |c| Rag::EmbedChunkJob.perform_later(c.id) }
-    puts "Enqueued re-embedding for chunks missing embeddings."
+    enqueued = 0
+    Rag::Chunk.includes(:code_embedding, :doc_embedding).find_each do |chunk|
+      if chunk.content_type == "code"
+        embedding = chunk.code_embedding
+        wanted = Rag::Config.code_embed_model
+      else
+        embedding = chunk.doc_embedding
+        wanted = Rag::Config.text_embed_model
+      end
+
+      next if embedding && embedding.embed_model == wanted
+
+      Rag::EmbedChunkJob.perform_later(chunk.id)
+      enqueued += 1
+    end
+    puts "Enqueued #{enqueued} chunks for (re)embedding."
   end
 
   desc "Ask a question against the RAG corpus (CLI smoke test): rag:ask['how does has_many work?']"
@@ -28,7 +42,7 @@ namespace :rag do
     question = args.fetch(:question)
     hits = Rag::Retrieval::Retriever.new.retrieve(Rag::Retrieval::Query.new(text: question))
     builder = Rag::Chat::PromptBuilder.new(question: question, hits: hits)
-    chat = RubyLLM.chat
+    chat = RubyLLM.chat(model: Rag::Config.chat_model)
     chat.with_instructions(builder.system_instructions)
     answer = chat.ask(builder.context_block)
     puts answer.content

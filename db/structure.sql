@@ -58,8 +58,6 @@ CREATE TABLE public.rag_chunks (
     annotation text,
     rails_version character varying,
     token_count integer,
-    embedding_model character varying,
-    embedding_dims integer,
     tsv tsvector GENERATED ALWAYS AS (to_tsvector('english'::regconfig, body)) STORED,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
@@ -92,7 +90,10 @@ ALTER SEQUENCE public.rag_chunks_id_seq OWNED BY public.rag_chunks.id;
 CREATE TABLE public.rag_code_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.vector(1024) NOT NULL,
+    embedding public.halfvec(1024) NOT NULL,
+    embed_model character varying NOT NULL,
+    embed_model_version character varying NOT NULL,
+    embed_dims integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -155,7 +156,10 @@ ALTER SEQUENCE public.rag_conversations_id_seq OWNED BY public.rag_conversations
 CREATE TABLE public.rag_doc_embeddings (
     id bigint NOT NULL,
     chunk_id bigint NOT NULL,
-    embedding public.vector(1536) NOT NULL,
+    embedding public.halfvec(768) NOT NULL,
+    embed_model character varying NOT NULL,
+    embed_model_version character varying NOT NULL,
+    embed_dims integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL
 );
@@ -547,7 +551,7 @@ CREATE UNIQUE INDEX index_rag_code_embeddings_on_chunk_id ON public.rag_code_emb
 -- Name: index_rag_code_embeddings_on_embedding; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_rag_code_embeddings_on_embedding ON public.rag_code_embeddings USING hnsw (embedding public.vector_cosine_ops);
+CREATE INDEX index_rag_code_embeddings_on_embedding ON public.rag_code_embeddings USING hnsw (embedding public.halfvec_cosine_ops);
 
 
 --
@@ -561,7 +565,7 @@ CREATE UNIQUE INDEX index_rag_doc_embeddings_on_chunk_id ON public.rag_doc_embed
 -- Name: index_rag_doc_embeddings_on_embedding; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_rag_doc_embeddings_on_embedding ON public.rag_doc_embeddings USING hnsw (embedding public.vector_cosine_ops);
+CREATE INDEX index_rag_doc_embeddings_on_embedding ON public.rag_doc_embeddings USING hnsw (embedding public.halfvec_cosine_ops);
 
 
 --

@@ -27,6 +27,7 @@ module Rag
 
       def model = MODEL
       def dimensions = DIMENSIONS
+      def version = MODEL
 
       private
 

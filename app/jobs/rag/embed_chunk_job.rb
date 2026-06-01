@@ -8,14 +8,15 @@ module Rag
       return unless chunk
 
       result = Rag::Embedding::Router.default.embed([ chunk.body ], content_type: chunk.content_type)
-      vector = result.vectors.first
 
       record = embedding_record_for(chunk)
-      record.embedding = vector
+      record.embedding = result.vectors.first
+      record.embed_model = result.model
+      record.embed_model_version = result.version
+      record.embed_dims = result.dimensions
       record.save!
 
-      chunk.update!(embedding_model: result.model, embedding_dims: result.dimensions,
-                    token_count: chunk.body.split.size)
+      chunk.update!(token_count: chunk.body.split.size)
     end
 
     private

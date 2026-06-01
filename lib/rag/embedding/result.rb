@@ -1,5 +1,5 @@
 module Rag
   module Embedding
-    Result = Struct.new(:vectors, :model, :dimensions, keyword_init: true)
+    Result = Struct.new(:vectors, :model, :dimensions, :version, keyword_init: true)
   end
 end
