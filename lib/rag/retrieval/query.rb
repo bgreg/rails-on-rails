@@ -1,13 +1,12 @@
 module Rag
   module Retrieval
     class Query
-      attr_reader :text, :rails_version, :source_type, :limit
+      attr_reader :text, :rails_version, :limit
 
-      def initialize(text:, content_type: nil, rails_version: nil, source_type: nil, limit: 8)
+      def initialize(text:, content_type: nil, rails_version: nil, limit: 8)
         @text = text
         @content_type = content_type
         @rails_version = rails_version
-        @source_type = source_type
         @limit = limit
       end
 

@@ -6,8 +6,6 @@ module Rag
 
       def embed(texts)
         RubyLLM.embed(Array(texts), model: MODEL).vectors
-      rescue Rag::Embedding::Error
-        raise
       rescue StandardError => e
         raise Rag::Embedding::Error, e.message
       end
