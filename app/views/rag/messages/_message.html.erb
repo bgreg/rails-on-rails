@@ -1,7 +1,11 @@
 <article class="msg msg--<%= message.role %>">
   <div class="msg__head">
-    <span class="msg__avatar"><%= message.role == "assistant" ? "RR" : "you" %></span>
-    <span><%= message.role == "assistant" ? "Rails on Rails" : "You" %></span>
+    <% if message.role == "assistant" %>
+      <span class="msg__avatar">RR</span>
+      <span>Rails on Rails</span>
+    <% else %>
+      <span class="msg__avatar">You</span>
+    <% end %>
   </div>
 
   <div class="msg__bubble">
