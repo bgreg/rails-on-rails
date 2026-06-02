@@ -37,5 +37,16 @@
     <main class="shell">
       <%= yield %>
     </main>
+
+    <footer class="statusbar" data-controller="status" data-status-url-value="<%= status_path %>">
+      <span class="statusbar__label">services</span>
+      <% Rag::Health::SERVICES.each do |svc| %>
+        <span class="svc is-unknown" data-status-target="svc" data-key="<%= svc[:key] %>">
+          <span class="svc__dot" aria-hidden="true"></span>
+          <span class="svc__name"><%= svc[:label] %></span>
+        </span>
+      <% end %>
+      <span class="statusbar__hint">live · polled every 5s</span>
+    </footer>
   </body>
 </html>
