@@ -35,7 +35,7 @@ module Rag
     end
 
     def self.chat_model
-      ENV.fetch("RAG_CHAT_MODEL", "qwen2.5-coder:32b")
+      ENV.fetch("RAG_CHAT_MODEL", "qwen2.5-coder:14b")
     end
 
     def self.embed_batch_size

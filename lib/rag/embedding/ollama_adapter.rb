@@ -1,4 +1,5 @@
 require "faraday"
+require "net/http"
 
 module Rag
   module Embedding
@@ -17,7 +18,7 @@ module Rag
           raise Rag::Embedding::Error, "Ollama embedding failed: #{response.status}"
         end
         response.body.fetch("embeddings")
-      rescue Faraday::Error => e
+      rescue Faraday::Error, Net::ReadTimeout, Net::OpenTimeout, Timeout::Error => e
         raise Rag::Embedding::Error, e.message
       end
 
@@ -43,7 +44,7 @@ module Rag
       end
 
       def connection
-        @connection ||= Faraday.new(url: @base) do |f|
+        @connection ||= Faraday.new(url: @base, request: { open_timeout: 30, timeout: 600 }) do |f|
           f.request :json
           f.response :json
         end

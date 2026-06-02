@@ -44,7 +44,7 @@ module Rag
           i += 1
         end
         result.each { |s| s[:body] = s[:body].strip }
-        result
+        result.reject { |s| s[:body].empty? }
       end
 
       private

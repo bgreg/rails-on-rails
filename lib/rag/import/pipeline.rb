@@ -63,10 +63,11 @@ module Rag
               run.save!
               next
             end
-            document = upsert_document(source, rel, doc_type, body)
+            document = upsert_document(source, rel, doc_type)
             document.chunks.delete_all
             ids = yield(document, body)
             enqueue_batches(ids)
+            document.update!(content_hash: Digest::SHA256.hexdigest(body))
             run.stats["chunks_created"] += ids.size
             run.stats["documents_seen"] += 1
             run.save!
@@ -100,17 +101,18 @@ module Rag
         end
       end
 
-      def upsert_document(source, path, doc_type, body)
+      def upsert_document(source, path, doc_type)
         source.documents.find_or_initialize_by(path: path).tap do |d|
           d.doc_type = doc_type
-          d.content_hash = Digest::SHA256.hexdigest(body)
+          d.content_hash = nil
           d.save!
         end
       end
 
       def unchanged?(source, path, body)
         existing = source.documents.find_by(path: path)
-        return false unless existing
+        return false unless existing&.content_hash
+
         existing.content_hash == Digest::SHA256.hexdigest(body)
       end
 

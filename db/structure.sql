@@ -60,7 +60,9 @@ CREATE TABLE public.rag_chunks (
     token_count integer,
     tsv tsvector GENERATED ALWAYS AS (to_tsvector('english'::regconfig, body)) STORED,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    prose_annotation text,
+    prose_source character varying
 );
 
 
@@ -775,5 +777,6 @@ ALTER TABLE ONLY public.rag_messages
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260602014939'),
 ('20260601160716');
 

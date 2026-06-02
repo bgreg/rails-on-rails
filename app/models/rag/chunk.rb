@@ -10,7 +10,14 @@ module Rag
     validates :content_type, inclusion: { in: %w[code text] }
 
     def embedding_input
-      annotation.present? ? "#{annotation}\n#{body}" : body
+      [ annotation, prose_comment, body ].reject(&:blank?).join("\n")
+    end
+
+    def prose_comment
+      return nil if prose_annotation.blank?
+
+      tag = prose_source.present? ? " (source: #{prose_source})" : ""
+      "# summary#{tag}: #{prose_annotation}"
     end
 
     def citation

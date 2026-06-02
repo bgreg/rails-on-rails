@@ -31,4 +31,22 @@ RSpec.describe Rag::Import::GuideParser do
     expect(explain[:body]).to include("QUERY PLAN")
     expect(explain[:body]).to include("Nested Loop")
   end
+
+  it "drops sections whose body is empty (an H2 immediately followed by an H3)" do
+    markdown = <<~MD
+      Title
+      =====
+
+      Parent
+      ------
+
+      ### Child
+
+      Child body text.
+    MD
+    sections = described_class.new(markdown, guide_name: "g").sections
+    paths = sections.map { |s| s[:heading_path] }
+    expect(paths).to eq([ "Parent > Child" ])
+    expect(sections.first[:body]).to eq("Child body text.")
+  end
 end
