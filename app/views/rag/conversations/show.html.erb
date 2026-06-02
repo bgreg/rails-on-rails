@@ -3,8 +3,9 @@
   <%= render @conversation.messages %>
 </div>
 
-<%= form_with url: conversation_messages_path(@conversation) do |f| %>
+<%= form_with url: conversation_messages_path(@conversation), data: { controller: "submit-on-shortcut" } do |f| %>
   <%= f.label :content, "Message" %>
-  <%= f.text_area :content %>
+  <%= f.text_area :content, data: { action: "keydown->submit-on-shortcut#send" } %>
   <%= f.submit "Ask" %>
+  <p><small>Tip: press Cmd+Enter (or Ctrl+Enter) to send.</small></p>
 <% end %>

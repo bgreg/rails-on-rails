@@ -1,6 +1,7 @@
 <h1>Ask a Rails question</h1>
-<%= form_with url: conversations_path, scope: :conversation do |f| %>
+<%= form_with url: conversations_path, scope: :conversation, data: { controller: "submit-on-shortcut" } do |f| %>
   <%= f.label :message, "Message" %>
-  <%= f.text_area :message %>
+  <%= f.text_area :message, data: { action: "keydown->submit-on-shortcut#send" } %>
   <%= f.submit "Ask" %>
+  <p><small>Tip: press Cmd+Enter (or Ctrl+Enter) to send.</small></p>
 <% end %>
