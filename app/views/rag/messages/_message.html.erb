@@ -1,12 +1,30 @@
-<div class="message message--<%= message.role %>">
-  <strong><%= message.role %>:</strong>
-  <p><%= message.content %></p>
-  <% if message.citations.any? %>
-    <div class="citations">
-      <strong>Sources:</strong>
-      <% message.citations.each do |citation| %>
-        <div class="citation"><%= citation.chunk.citation %></div>
-      <% end %>
-    </div>
-  <% end %>
-</div>
+<article class="msg msg--<%= message.role %>">
+  <div class="msg__head">
+    <span class="msg__avatar"><%= message.role == "assistant" ? "RR" : "you" %></span>
+    <span><%= message.role == "assistant" ? "Rails on Rails" : "You" %></span>
+  </div>
+
+  <div class="msg__bubble">
+    <% if message.role == "assistant" %>
+      <div class="prose"><%= render_markdown(message.content) %></div>
+    <% else %>
+      <%= simple_format(message.content) %>
+    <% end %>
+
+    <% if message.citations.any? %>
+      <div class="sources">
+        <div class="sources__label">Sources · cited to the line</div>
+        <div class="sources__list">
+          <% message.citations.each do |citation| %>
+            <% parts = citation_parts(citation.chunk.citation) %>
+            <div class="source">
+              <span class="source__repo"><%= parts[:repo] %></span>
+              <span class="source__sep">›</span>
+              <span class="source__path"><%= parts[:rest] %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</article>

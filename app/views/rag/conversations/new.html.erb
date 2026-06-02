@@ -1,7 +1,44 @@
-<h1>Ask a Rails question</h1>
-<%= form_with url: conversations_path, scope: :conversation, data: { controller: "submit-on-shortcut" } do |f| %>
-  <%= f.label :message, "Message" %>
-  <%= f.text_area :message, data: { action: "keydown->submit-on-shortcut#send" } %>
-  <%= f.submit "Ask" %>
-  <p><small>Tip: press Cmd+Enter (or Ctrl+Enter) to send.</small></p>
-<% end %>
+<% content_for :title, "Ask — Rails on Rails" %>
+
+<section class="ask" data-controller="chat">
+  <p class="ask__eyebrow">Rails 6.1 · source-grounded</p>
+  <h1 class="ask__title">Ask the <em>Rails source</em>,<br>answered to the line.</h1>
+  <p class="ask__sub">Every reply is retrieved from the real Rails framework code and guides, then written by a local model, with the exact files and line ranges it drew from.</p>
+
+  <%= form_with url: conversations_path, scope: :conversation,
+        data: { chat_target: "form", action: "submit->chat#start" } do |f| %>
+    <div class="console">
+      <div class="console__bar">
+        <span class="console__dot console__dot--r"></span>
+        <span class="console__dot console__dot--y"></span>
+        <span class="console__dot console__dot--g"></span>
+        <span class="console__path">~/rails ⟩ ask</span>
+      </div>
+      <%= f.label :message, "Message" %>
+      <%= f.text_area :message,
+            placeholder: "How does has_many :through resolve its join model?",
+            data: { chat_target: "input", action: "keydown->chat#send" } %>
+      <div class="console__actions">
+        <span class="hint">Press <kbd>⌘</kbd> <kbd>↵</kbd> to send</span>
+        <%= f.submit "Ask", data: { chat_target: "submit" } %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="pending" data-chat-target="pending">
+    <span class="pending__orb"></span>
+    <span>Retrieving from the Rails source and composing your answer… runs locally, ~15–30s.</span>
+  </div>
+
+  <div class="examples">
+    <span class="examples__label">Try one</span>
+    <% [
+      "How do I write a database migration in Rails?",
+      "How does Active Record validate presence of an attribute?",
+      "What does has_many :through do?",
+      "How are table aliases tracked to avoid join collisions?"
+    ].each do |q| %>
+      <button type="button" class="chip" data-action="chat#use" data-prompt="<%= q %>"><%= q %></button>
+    <% end %>
+  </div>
+</section>

@@ -17,6 +17,7 @@ RSpec.describe "Conversations", type: :request do
     post conversations_path, params: { conversation: { message: "How is has_many defined?" } }
     follow_redirect!
     expect(response.body).to include("has_many is defined here.")
-    expect(response.body).to include(chunk.citation)
+    expect(response.body).to include("rails/rails@v7.1.5")
+    expect(response.body).to include("active_record/base.rb:10-12")
   end
 end

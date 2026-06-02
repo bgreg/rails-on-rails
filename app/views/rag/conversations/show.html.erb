@@ -1,11 +1,36 @@
-<h1>Conversation</h1>
-<div id="messages">
-  <%= render @conversation.messages %>
-</div>
+<% content_for :title, "Conversation — Rails on Rails" %>
 
-<%= form_with url: conversation_messages_path(@conversation), data: { controller: "submit-on-shortcut" } do |f| %>
-  <%= f.label :content, "Message" %>
-  <%= f.text_area :content, data: { action: "keydown->submit-on-shortcut#send" } %>
-  <%= f.submit "Ask" %>
-  <p><small>Tip: press Cmd+Enter (or Ctrl+Enter) to send.</small></p>
-<% end %>
+<section data-controller="chat">
+  <div class="thread">
+    <% if @conversation.messages.empty? %>
+      <p class="empty">No messages yet.</p>
+    <% else %>
+      <%= render @conversation.messages %>
+    <% end %>
+  </div>
+
+  <%= form_with url: conversation_messages_path(@conversation),
+        data: { chat_target: "form", action: "submit->chat#start" } do |f| %>
+    <div class="console" style="margin-top: 30px;">
+      <div class="console__bar">
+        <span class="console__dot console__dot--r"></span>
+        <span class="console__dot console__dot--y"></span>
+        <span class="console__dot console__dot--g"></span>
+        <span class="console__path">~/rails ⟩ follow up</span>
+      </div>
+      <%= f.label :content, "Message" %>
+      <%= f.text_area :content,
+            placeholder: "Ask a follow-up…",
+            data: { chat_target: "input", action: "keydown->chat#send" } %>
+      <div class="console__actions">
+        <span class="hint">Press <kbd>⌘</kbd> <kbd>↵</kbd> to send</span>
+        <%= f.submit "Ask", data: { chat_target: "submit" } %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="pending" data-chat-target="pending">
+    <span class="pending__orb"></span>
+    <span>Retrieving from the Rails source and composing your answer… runs locally, ~15–30s.</span>
+  </div>
+</section>
