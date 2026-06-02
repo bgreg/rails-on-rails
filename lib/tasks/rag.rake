@@ -58,7 +58,7 @@ namespace :rag do
     question = args.fetch(:question)
     hits = Rag::Retrieval::Retriever.new.retrieve(Rag::Retrieval::Query.new(text: question))
     builder = Rag::Chat::PromptBuilder.new(question: question, hits: hits)
-    chat = RubyLLM.chat(model: Rag::Config.chat_model)
+    chat = Rag::Chat::Client.build
     chat.with_instructions(builder.system_instructions)
     answer = chat.ask(builder.context_block)
     puts answer.content
