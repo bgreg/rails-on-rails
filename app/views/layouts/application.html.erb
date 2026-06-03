@@ -41,12 +41,16 @@
     <footer class="statusbar" data-controller="status" data-status-url-value="<%= status_path %>">
       <span class="statusbar__label">services</span>
       <% Rag::Health::SERVICES.each do |svc| %>
-        <span class="svc is-unknown" data-status-target="svc" data-key="<%= svc[:key] %>">
+        <span class="svc is-unknown" data-status-target="svc" data-key="<%= svc[:key] %>" title="checking…">
           <span class="svc__dot" aria-hidden="true"></span>
           <span class="svc__name"><%= svc[:label] %></span>
+          <span class="svc__ms" aria-hidden="true"></span>
         </span>
       <% end %>
-      <span class="statusbar__hint">live · polled every 5s</span>
+
+      <span class="statusbar__meta" data-status-target="corpus">— chunks</span>
+      <span class="statusbar__disk" data-status-target="disk" data-level="unknown">disk —</span>
+      <span class="statusbar__badge">$0 · 100% local</span>
     </footer>
   </body>
 </html>

@@ -1,5 +1,5 @@
 class StatusController < ApplicationController
   def show
-    render json: Rag::Health.checks
+    render json: Rag::Health.snapshot
   end
 end
