@@ -26,7 +26,7 @@ RSpec.describe Rag::Chunk, type: :model do
   end
 
   it "builds a citation string for a guide chunk" do
-    source = build(:rag_source, source_type: "rails_guide", rails_version: "7.1")
+    source = build(:rag_source, source_type: "rails_guide", library_version: "7.1")
     document = build(:rag_document, source: source, path: "active_record_querying", doc_type: "markdown_guide")
     chunk = build(:rag_chunk, :text, source: source, document: document,
                   chunk_kind: "guide_section", heading_path: "Conditions > Hash Conditions")

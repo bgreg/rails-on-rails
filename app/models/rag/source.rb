@@ -8,7 +8,7 @@ module Rag
     def citation_label
       case source_type
       when "github_repo" then "#{repo_short}@#{ref}"
-      when "rails_guide" then "Guide v#{rails_version}"
+      when "rails_guide" then "Guide v#{library_version}"
       else locator
       end
     end

@@ -3,7 +3,8 @@ FactoryBot.define do
     source_type { "github_repo" }
     locator { "https://github.com/rails/rails" }
     ref { "v7.1.5" }
-    rails_version { "7.1" }
+    library_version { "7.1.5" }
+    ecosystem { "gems" }
   end
 
   factory :rag_document, class: "Rag::Document" do
@@ -16,7 +17,8 @@ FactoryBot.define do
     association :document, factory: :rag_document
     source { document.source }
     body { "def example; end" }
-    rails_version { "7.1" }
+    library_version { "7.1.5" }
+    ecosystem { "gems" }
 
     trait :code do
       content_type { "code" }
