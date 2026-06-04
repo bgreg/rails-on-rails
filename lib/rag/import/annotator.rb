@@ -6,7 +6,14 @@ module Rag
         case chunk[:chunk_kind]
         when "method" then method_annotation(meta)
         when "class_body", "module_body" then namespace_annotation(chunk[:chunk_kind], meta)
+        when "c_function" then c_function_annotation(meta)
         end
+      end
+
+      def self.c_function_annotation(meta)
+        lines = [ "# c function: #{meta[:function_name]}", "# file: #{meta[:file]}" ]
+        lines << "# implements: #{meta[:implements].join(', ')}" if filled?(meta[:implements])
+        lines.join("\n")
       end
 
       def self.method_annotation(meta)

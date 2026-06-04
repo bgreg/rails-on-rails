@@ -30,4 +30,21 @@ RSpec.describe Rag::Import::Annotator do
                                                        singleton: false, visibility: "private", params: "" } }
     expect(described_class.call(chunk)).to include("# params: (none)")
   end
+
+  it "annotates a c_function with its name, file, and bindings" do
+    chunk = { chunk_kind: "c_function", symbol_metadata: { function_name: "rb_str_gsub", file: "string.c",
+                                                           implements: [ "String#gsub (instance)" ] } }
+    out = described_class.call(chunk)
+    expect(out).to include("# c function: rb_str_gsub")
+    expect(out).to include("# file: string.c")
+    expect(out).to include("# implements: String#gsub (instance)")
+  end
+
+  it "omits the implements line when a c_function has no bindings" do
+    chunk = { chunk_kind: "c_function", symbol_metadata: { function_name: "internal_helper", file: "string.c",
+                                                           implements: [] } }
+    out = described_class.call(chunk)
+    expect(out).to include("# c function: internal_helper")
+    expect(out).not_to include("# implements:")
+  end
 end
