@@ -14,6 +14,21 @@ python3 -m venv .venv
 
 ## Run
 
+For sustained workloads (imports, reindexing) use the supervisor, which auto-restarts the server:
+
+```bash
+nohup bash sidecar/run.sh >/dev/null 2>&1 & disown
+```
+
+The supervisor logs to `claude-project-data/rails-on-rails/logs/sidecar.log` and sets
+`PYTORCH_ENABLE_MPS_FALLBACK=1`. PyTorch's MPS allocator can segfault under sustained inference (the
+`MPSHeapAllocatorImpl::release_available_cached_buffers` crash); `embed_server.py` calls
+`torch.mps.empty_cache()` after every request to keep the buffer cache from accumulating, and the
+supervisor restarts the server if it still dies. Set `SIDECAR_DEVICE=cpu` to avoid MPS entirely (stable
+but much slower).
+
+A bare server (no auto-restart) is fine for single queries:
+
 ```bash
 cd sidecar
 .venv/bin/uvicorn embed_server:app --host 127.0.0.1 --port 8081

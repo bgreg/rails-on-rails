@@ -1,6 +1,7 @@
 import hashlib
 import os
 
+import torch
 from fastapi import FastAPI
 from pydantic import BaseModel
 from sentence_transformers import SentenceTransformer
@@ -10,6 +11,13 @@ DEVICE = os.environ.get("SIDECAR_DEVICE", "mps")
 
 app = FastAPI()
 model = SentenceTransformer(MODEL_NAME, trust_remote_code=True, device=DEVICE)
+
+
+def release_device_cache():
+    if DEVICE == "mps" and hasattr(torch, "mps"):
+        torch.mps.empty_cache()
+    elif DEVICE == "cuda" and torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 def model_version(name):
@@ -34,11 +42,14 @@ class EmbedRequest(BaseModel):
 @app.post("/api/embed")
 def embed(request: EmbedRequest):
     texts = request.input if isinstance(request.input, list) else [request.input]
-    if request.input_type == "query":
-        vectors = model.encode(texts, prompt_name="query", normalize_embeddings=True)
-    else:
-        vectors = model.encode(texts, normalize_embeddings=True)
-    return {"embeddings": [vector.tolist() for vector in vectors]}
+    with torch.inference_mode():
+        if request.input_type == "query":
+            vectors = model.encode(texts, prompt_name="query", normalize_embeddings=True)
+        else:
+            vectors = model.encode(texts, normalize_embeddings=True)
+    embeddings = [vector.tolist() for vector in vectors]
+    release_device_cache()
+    return {"embeddings": embeddings}
 
 
 @app.get("/api/tags")
