@@ -22,7 +22,7 @@ module Rag
       end
 
       def self.fetch_yaml
-        YAML.safe_load(URI.open(RELEASES_URL).read)
+        YAML.safe_load(URI.open(RELEASES_URL).read, permitted_classes: [ Date ])
       end
     end
   end
