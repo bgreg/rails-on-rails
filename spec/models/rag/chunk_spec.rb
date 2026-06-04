@@ -32,4 +32,12 @@ RSpec.describe Rag::Chunk, type: :model do
                   chunk_kind: "guide_section", heading_path: "Conditions > Hash Conditions")
     expect(chunk.citation).to eq("Guide v7.1 active_record_querying > Conditions > Hash Conditions")
   end
+
+  it "labels a ruby_reference citation with its version" do
+    source = build(:rag_source, source_type: "ruby_reference", locator: "https://x",
+                   ref: "ruby2.7", library_version: "2.7.0")
+    document = build(:rag_document, source: source, path: "language.md", doc_type: "ruby_reference")
+    chunk = build(:rag_chunk, :text, source: source, document: document, heading_path: "Keywords")
+    expect(chunk.citation).to eq("Ruby Reference 2.7.0 language.md > Keywords")
+  end
 end
