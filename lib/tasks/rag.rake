@@ -52,6 +52,45 @@ namespace :rag do
       run = Rag::Import::Pipeline.new(Rag::Import::RubyDistSource.new(release), code_provider: provider).import!
       puts "Ruby import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
     end
+
+    desc "Import the Ruby Reference (rubyref), one source per ruby<X.Y> branch"
+    task :ruby_ref, [ :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      branches = Rag::Import::RubyRefBranches.versioned
+      puts "rubyref versioned branches: #{branches.join(', ')}"
+      branches.each do |branch|
+        version = Rag::Import::Version.normalize(branch)
+        source = Rag::Import::GithubDocsSource.new(
+          repo: "rubyreferences/rubyref", ref: branch, source_type: "ruby_reference",
+          locator: "https://rubyreferences.github.io/rubyref", doc_type: "ruby_reference",
+          content_globs: [ "*.md", "*/*.md" ], version: version
+        )
+        run = Rag::Import::Pipeline.new(source, code_provider: provider).import!
+        puts "  #{branch} (Ruby #{version}): #{run.status} #{run.stats.to_json}"
+      end
+    end
+
+    desc "Import Ruby Changes (rubychanges), versioned per file"
+    task :ruby_changes, [ :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      source = Rag::Import::GithubDocsSource.new(
+        repo: "rubyreferences/rubychanges", ref: "master", source_type: "ruby_changes",
+        locator: "https://rubyreferences.github.io/rubychanges", doc_type: "ruby_changes",
+        content_globs: [ "*.md" ], version_by_filename: true
+      )
+      run = Rag::Import::Pipeline.new(source, code_provider: provider).import!
+      puts "Ruby Changes import: #{run.status} #{run.stats.to_json}"
+    end
+
+    desc "Import latest stable Ruby + reference + changes, e.g. rag:import:ruby_all[voyage]"
+    task :ruby_all, [ :provider ] => :environment do |_t, args|
+      %w[ruby_latest ruby_ref ruby_changes].each do |name|
+        Rake::Task["rag:import:#{name}"].invoke(args[:provider])
+        Rake::Task["rag:import:#{name}"].reenable
+      end
+    end
   end
 
   namespace :grammars do
