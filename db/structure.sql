@@ -56,13 +56,14 @@ CREATE TABLE public.rag_chunks (
     heading_path character varying,
     symbol_metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     annotation text,
-    rails_version character varying,
+    library_version character varying,
     token_count integer,
     tsv tsvector GENERATED ALWAYS AS (to_tsvector('english'::regconfig, body)) STORED,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     prose_annotation text,
-    prose_source character varying
+    prose_source character varying,
+    ecosystem character varying
 );
 
 
@@ -330,7 +331,7 @@ CREATE TABLE public.rag_sources (
     source_type character varying NOT NULL,
     locator character varying NOT NULL,
     ref character varying,
-    rails_version character varying,
+    library_version character varying,
     content_hash character varying,
     title character varying,
     author character varying,
@@ -338,7 +339,8 @@ CREATE TABLE public.rag_sources (
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     imported_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    ecosystem character varying
 );
 
 
@@ -600,6 +602,20 @@ CREATE INDEX index_rag_chunks_on_document_id ON public.rag_chunks USING btree (d
 
 
 --
+-- Name: index_rag_chunks_on_ecosystem; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rag_chunks_on_ecosystem ON public.rag_chunks USING btree (ecosystem);
+
+
+--
+-- Name: index_rag_chunks_on_ecosystem_and_library_version; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_rag_chunks_on_ecosystem_and_library_version ON public.rag_chunks USING btree (ecosystem, library_version);
+
+
+--
 -- Name: index_rag_chunks_on_source_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -777,6 +793,7 @@ ALTER TABLE ONLY public.rag_messages
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20260604211641'),
 ('20260602014939'),
 ('20260601160716');
 
