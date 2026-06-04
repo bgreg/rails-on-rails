@@ -31,8 +31,41 @@ RSpec.describe Rag::Embedding::OllamaAdapter do
   it "wraps connection errors in Rag::Embedding::Error" do
     conn = instance_double(Faraday::Connection)
     allow(Faraday).to receive(:new).and_return(conn)
+    allow(adapter).to receive(:sleep)
     allow(conn).to receive(:post).and_raise(Faraday::ConnectionFailed.new("down"))
 
     expect { adapter.embed([ "x" ]) }.to raise_error(Rag::Embedding::Error, /down/)
+  end
+
+  it "retries a transient timeout and succeeds on a later attempt" do
+    conn = instance_double(Faraday::Connection)
+    response = instance_double(Faraday::Response, success?: true,
+                               body: { "embeddings" => [ [ 0.3 ] * 1024 ] })
+    allow(Faraday).to receive(:new).and_return(conn)
+    allow(adapter).to receive(:sleep)
+    attempts = 0
+    allow(conn).to receive(:post) do
+      attempts += 1
+      raise Net::ReadTimeout if attempts < 3
+
+      response
+    end
+
+    expect(adapter.embed([ "x" ])).to eq([ [ 0.3 ] * 1024 ])
+    expect(attempts).to eq(3)
+  end
+
+  it "raises Rag::Embedding::Error after exhausting retries on a persistent timeout" do
+    conn = instance_double(Faraday::Connection)
+    allow(Faraday).to receive(:new).and_return(conn)
+    allow(adapter).to receive(:sleep)
+    call_count = 0
+    allow(conn).to receive(:post) do
+      call_count += 1
+      raise Net::ReadTimeout
+    end
+
+    expect { adapter.embed([ "x" ]) }.to raise_error(Rag::Embedding::Error)
+    expect(call_count).to eq(Rag::Embedding::OllamaAdapter::MAX_ATTEMPTS)
   end
 end

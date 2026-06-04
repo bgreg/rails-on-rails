@@ -71,7 +71,7 @@ module Rag
             run.stats["chunks_created"] += ids.size
             run.stats["documents_seen"] += 1
             run.save!
-          rescue => e
+          rescue StandardError, NotImplementedError => e
             run.stats["documents_failed"] += 1
             run.save!
             Rails.logger.warn("Rag::Import skipped #{rel}: #{e.class} #{e.message}")

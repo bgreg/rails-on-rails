@@ -45,6 +45,16 @@ RSpec.describe Rag::Import::Pipeline do
     expect(Rag::Chunk.where(content_type: "text").count).to be >= 1
   end
 
+  it "continues past a document whose embedding raises NotImplementedError instead of aborting" do
+    allow(Rag::EmbedChunkJob).to receive(:perform_later)
+      .and_raise(NotImplementedError, "Use a queueing backend to enqueue jobs in the future")
+
+    run = described_class.new(github).import!
+
+    expect(run).to be_completed
+    expect(run.stats["documents_failed"]).to be >= 1
+  end
+
   it "marks the run failed and re-raises on a pipeline-level error" do
     allow(github).to receive(:ruby_files).and_raise(StandardError, "boom")
     expect { described_class.new(github).import! }.to raise_error(StandardError, "boom")

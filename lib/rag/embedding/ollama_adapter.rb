@@ -4,6 +4,9 @@ require "net/http"
 module Rag
   module Embedding
     class OllamaAdapter
+      MAX_ATTEMPTS = 4
+      RETRYABLE_ERRORS = [ Faraday::Error, Net::ReadTimeout, Net::OpenTimeout, Timeout::Error ].freeze
+
       def initialize(model:, dimensions:, base: Rag::Config.ollama_base)
         @model = model
         @dimensions = dimensions
@@ -11,15 +14,16 @@ module Rag
       end
 
       def embed(texts, input_type: "document")
-        response = connection.post("/api/embed") do |req|
-          req.body = { model: @model, input: Array(texts), input_type: input_type }
+        attempt = 0
+        begin
+          attempt += 1
+          request_embeddings(texts, input_type)
+        rescue *RETRYABLE_ERRORS => e
+          raise Rag::Embedding::Error, e.message if attempt >= MAX_ATTEMPTS
+
+          sleep(backoff_seconds(attempt))
+          retry
         end
-        unless response.success?
-          raise Rag::Embedding::Error, "Ollama embedding failed: #{response.status}"
-        end
-        response.body.fetch("embeddings")
-      rescue Faraday::Error, Net::ReadTimeout, Net::OpenTimeout, Timeout::Error => e
-        raise Rag::Embedding::Error, e.message
       end
 
       def model = @model
@@ -30,6 +34,20 @@ module Rag
       end
 
       private
+
+      def request_embeddings(texts, input_type)
+        response = connection.post("/api/embed") do |req|
+          req.body = { model: @model, input: Array(texts), input_type: input_type }
+        end
+        unless response.success?
+          raise Rag::Embedding::Error, "Ollama embedding failed: #{response.status}"
+        end
+        response.body.fetch("embeddings")
+      end
+
+      def backoff_seconds(attempt)
+        2**(attempt - 1)
+      end
 
       def fetch_version
         response = connection.get("/api/tags")
