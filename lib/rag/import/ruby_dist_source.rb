@@ -17,6 +17,7 @@ module Rag
 
       def ref = @release.version
       def locator = LOCATOR
+      def source_type = "ruby_release"
       def ecosystem = "ruby-lang"
       def library_version = Rag::Import::Version.normalize(@release.version)
       def library_version_for(_path) = library_version

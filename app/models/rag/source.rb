@@ -9,6 +9,7 @@ module Rag
       case source_type
       when "github_repo" then "#{repo_short}@#{ref}"
       when "rails_guide" then "Guide v#{library_version}"
+      when "ruby_release" then "Ruby #{ref}"
       else locator
       end
     end

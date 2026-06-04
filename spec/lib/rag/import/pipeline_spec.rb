@@ -4,10 +4,13 @@ RSpec.describe Rag::Import::Pipeline do
   let(:repo_path) { Rails.root.join("spec/fixtures/files/mini_repo") }
   let(:github) do
     dbl = instance_double(Rag::Import::GithubSource,
-                          ref: "v7.1.5", locator: "https://github.com/rails/rails",
+                          ref: "v7.1.5", locator: "https://github.com/rails/rails", source_type: "github_repo",
                           library_version: "7.1.5", ecosystem: "gems", content_hash: "abc123",
-                          ruby_files: Dir[repo_path.join("lib/**/*.rb").to_s],
-                          guide_files: Dir[repo_path.join("guides/source/*.md").to_s])
+                          ingestion_groups: [
+                            { files: Dir[repo_path.join("lib/**/*.rb").to_s], doc_type: "ruby_source" },
+                            { files: Dir[repo_path.join("guides/source/*.md").to_s], doc_type: "markdown_guide" }
+                          ])
+    allow(dbl).to receive(:library_version_for).and_return("7.1.5")
     allow(dbl).to receive(:relative_path) { |p| Pathname(p).relative_path_from(repo_path).to_s }
     dbl
   end
@@ -63,8 +66,25 @@ RSpec.describe Rag::Import::Pipeline do
   end
 
   it "marks the run failed and re-raises on a pipeline-level error" do
-    allow(github).to receive(:ruby_files).and_raise(StandardError, "boom")
+    allow(github).to receive(:ingestion_groups).and_raise(StandardError, "boom")
     expect { described_class.new(github).import! }.to raise_error(StandardError, "boom")
     expect(Rag::ImportRun.last).to be_failed
+  end
+
+  it "chunks C source via CParser when a c_source group is present" do
+    c_repo = Rails.root.join("spec/fixtures/files/mini_repo")
+    src = instance_double(Rag::Import::RubyDistSource,
+                          ref: "4.0.5", locator: "https://www.ruby-lang.org", source_type: "ruby_release",
+                          library_version: "4.0.5", ecosystem: "ruby-lang", content_hash: "z1",
+                          ingestion_groups: [ { files: Dir[c_repo.join("*.c").to_s], doc_type: "c_source" } ])
+    allow(src).to receive(:library_version_for).and_return("4.0.5")
+    allow(src).to receive(:relative_path) { |p| Pathname(p).relative_path_from(c_repo).to_s }
+
+    described_class.new(src).import!
+
+    fn = Rag::Chunk.find_by(chunk_kind: "c_function", ecosystem: "ruby-lang")
+    expect(fn).to be_present
+    expect(fn.symbol_metadata["implements"]).to include("Widget#size (instance)")
+    expect(fn.annotation).to include("# c function: widget_size")
   end
 end

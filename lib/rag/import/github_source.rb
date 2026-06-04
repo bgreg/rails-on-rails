@@ -14,6 +14,7 @@ module Rag
       attr_reader :ref
 
       def locator = LOCATOR
+      def source_type = "github_repo"
       def library_version = Rag::Import::Version.normalize(@ref)
       def library_version_for(_path) = library_version
       def ecosystem = "gems"
