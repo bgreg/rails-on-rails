@@ -6,12 +6,14 @@ module Rag
         @guide_name = guide_name
       end
 
+      ATX = /\A(\#{1,6})\s+(.+?)\s*\#*\z/
+
       def sections
         result = []
         current = nil
         current_h2 = nil
         in_fence = false
-        lines = @markdown.lines.map(&:chomp)
+        lines = strip_front_matter(@markdown).lines.map(&:chomp)
         i = 0
         while i < lines.length
           line = lines[i]
@@ -23,7 +25,12 @@ module Rag
           end
           nxt = lines[i + 1]
           unless in_fence
-            if setext?(nxt, "=") && !line.strip.empty?
+            if (m = line.match(ATX))
+              current, current_h2 = atx_section(m[1].length, m[2].strip, current_h2)
+              result << current
+              i += 1
+              next
+            elsif setext?(nxt, "=") && !line.strip.empty?
               i += 2
               next
             elsif setext?(nxt, "-") && !line.strip.empty?
@@ -32,15 +39,9 @@ module Rag
               result << current
               i += 2
               next
-            elsif line.start_with?("### ")
-              h3 = line.delete_prefix("### ").strip
-              current = start_section([ current_h2, h3 ].compact.join(" > "))
-              result << current
-              i += 1
-              next
             end
           end
-          current[:body] << line << "\n" if current
+          current[:body] << strip_inline(line) << "\n" if current
           i += 1
         end
         result.each { |s| s[:body] = s[:body].strip }
@@ -48,6 +49,26 @@ module Rag
       end
 
       private
+
+      def atx_section(level, title, current_h2)
+        case level
+        when 1 then [ start_section(title), nil ]
+        when 2 then [ start_section(title), title ]
+        else [ start_section([ current_h2, title ].compact.join(" > ")), current_h2 ]
+        end
+      end
+
+      def strip_front_matter(md)
+        return md unless md.start_with?("---\n", "---\r\n")
+
+        lines = md.lines
+        closing = lines[1..].index { |l| l.strip == "---" }
+        closing ? lines[(closing + 2)..].join : md
+      end
+
+      def strip_inline(line)
+        line.gsub(/\{%.*?%\}/, "").gsub(/\{\{.*?\}\}/, "")
+      end
 
       def start_section(path)
         { heading_path: path, body: +"", guide_name: @guide_name }

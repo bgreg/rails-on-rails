@@ -49,4 +49,33 @@ RSpec.describe Rag::Import::GuideParser do
     expect(paths).to eq([ "Parent > Child" ])
     expect(sections.first[:body]).to eq("Child body text.")
   end
+
+  it "sections ATX-heading markdown and strips YAML front matter" do
+    md = <<~MD
+      ---
+      title: Ruby 3.4 changes
+      ---
+
+      # Ruby 3.4 changes
+
+      Intro prose.
+
+      ## String
+
+      ### String#gsub
+
+      gsub body text.
+    MD
+    sections = described_class.new(md, guide_name: "3.4").sections
+    paths = sections.map { |s| s[:heading_path] }
+    expect(paths).to include("Ruby 3.4 changes", "String > String#gsub")
+    expect(sections.find { |s| s[:heading_path] == "String > String#gsub" }[:body]).to eq("gsub body text.")
+    expect(sections.map { |s| s[:body] }.join).not_to include("title:")
+  end
+
+  it "strips Liquid tags from body text" do
+    md = "## Sec\n\nSee {% link foo %} and {{ site.x }} here.\n"
+    section = described_class.new(md, guide_name: "g").sections.first
+    expect(section[:body]).to eq("See  and  here.")
+  end
 end
