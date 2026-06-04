@@ -5,7 +5,7 @@ RSpec.describe Rag::Import::Pipeline do
   let(:github) do
     dbl = instance_double(Rag::Import::GithubSource,
                           ref: "v7.1.5", locator: "https://github.com/rails/rails",
-                          rails_version: "7.1", content_hash: "abc123",
+                          library_version: "7.1.5", ecosystem: "gems", content_hash: "abc123",
                           ruby_files: Dir[repo_path.join("lib/**/*.rb").to_s],
                           guide_files: Dir[repo_path.join("guides/source/*.md").to_s])
     allow(dbl).to receive(:relative_path) { |p| Pathname(p).relative_path_from(repo_path).to_s }
@@ -23,6 +23,13 @@ RSpec.describe Rag::Import::Pipeline do
     expect(Rag::Chunk.where(content_type: "text").count).to be >= 1
     expect(Rag::EmbedChunkJob).to have_received(:perform_later).at_least(:once)
     expect(run.stats["chunks_created"]).to be > 0
+  end
+
+  it "stamps chunks with the source library_version and ecosystem" do
+    described_class.new(github).import!
+    chunk = Rag::Chunk.first
+    expect(chunk.library_version).to eq("7.1.5")
+    expect(chunk.ecosystem).to eq("gems")
   end
 
   it "is idempotent: re-importing unchanged content skips documents" do

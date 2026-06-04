@@ -32,7 +32,8 @@ module Rag
       def upsert_source
         Rag::Source.find_or_initialize_by(source_type: "github_repo", ref: @github.ref).tap do |s|
           s.locator = @github.locator
-          s.rails_version = @github.rails_version
+          s.library_version = @github.library_version
+          s.ecosystem = @github.ecosystem
           s.content_hash = @github.content_hash
           s.imported_at = Time.current
           s.save!
@@ -83,7 +84,8 @@ module Rag
         source.chunks.create!(
           document: document, content_type: "code", chunk_kind: data[:chunk_kind],
           body: data[:body], start_line: data[:start_line], end_line: data[:end_line],
-          symbol_metadata: data[:symbol_metadata] || {}, rails_version: source.rails_version,
+          symbol_metadata: data[:symbol_metadata] || {},
+          library_version: source.library_version, ecosystem: source.ecosystem,
           annotation: Rag::Import::Annotator.call(data)
         )
       end
@@ -91,7 +93,8 @@ module Rag
       def create_text_chunk(source, document, section)
         source.chunks.create!(
           document: document, content_type: "text", chunk_kind: "guide_section",
-          body: section[:body], heading_path: section[:heading_path], rails_version: source.rails_version
+          body: section[:body], heading_path: section[:heading_path],
+          library_version: source.library_version, ecosystem: source.ecosystem
         )
       end
 
