@@ -9,6 +9,7 @@ gem "neighbor"
 gem "ruby_llm"
 gem "commonmarker"
 gem "pdf-reader"
+gem "mcp", "~> 0.18.0"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
