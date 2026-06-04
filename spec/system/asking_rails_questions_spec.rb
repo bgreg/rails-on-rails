@@ -3,13 +3,13 @@ require "rails_helper"
 RSpec.describe "Asking Rails questions", type: :system do
   let!(:chunk) do
     source = create(:rag_source, source_type: "github_repo", locator: "https://github.com/rails/rails",
-                    ref: "v7.1.5", rails_version: "7.1")
+                    ref: "v7.1.5", library_version: "7.1.5", ecosystem: "gems")
     document = create(:rag_document, source: source, path: "activerecord/lib/active_record/associations.rb",
                       doc_type: "ruby_source")
     create(:rag_chunk, :code, document: document, source: source,
            body: "def has_many(name, scope = nil, **options, &extension); end",
            symbol_metadata: { "method_name" => "has_many", "visibility" => "public" },
-           start_line: 1520, end_line: 1525, rails_version: "7.1")
+           start_line: 1520, end_line: 1525, library_version: "7.1.5", ecosystem: "gems")
   end
 
   before do
