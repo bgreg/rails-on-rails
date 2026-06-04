@@ -21,7 +21,11 @@ module Rag
 
       def self.first_string_arg(call_node, source)
         str = named_children(call_node.child_by_field_name("arguments")).find { |a| a.type == :string_literal }
-        str && text(str, source).delete_prefix('"').delete_suffix('"')
+        str && unwrap_string(str, source)
+      end
+
+      def self.unwrap_string(node, source)
+        text(node, source).delete_prefix('"').delete_suffix('"')
       end
 
       BINDINGS = {
@@ -118,9 +122,7 @@ module Rag
       end
 
       def string_value(node)
-        return nil unless node&.type == :string_literal
-
-        text(node).delete_prefix('"').delete_suffix('"')
+        self.class.unwrap_string(node, @source) if node&.type == :string_literal
       end
 
       def line_at(byte)
