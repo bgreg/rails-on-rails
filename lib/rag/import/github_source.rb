@@ -1,9 +1,5 @@
-require "open-uri"
-require "rubygems/package"
-require "zlib"
 require "digest"
-require "tmpdir"
-require "fileutils"
+require "pathname"
 
 module Rag
   module Import
@@ -19,7 +15,13 @@ module Rag
 
       def locator = LOCATOR
       def library_version = Rag::Import::Version.normalize(@ref)
+      def library_version_for(_path) = library_version
       def ecosystem = "gems"
+
+      def ingestion_groups
+        [ { files: ruby_files, doc_type: "ruby_source" },
+          { files: guide_files, doc_type: "markdown_guide" } ]
+      end
 
       def extract_dir
         @extract_dir ||= download_and_extract
@@ -52,25 +54,7 @@ module Rag
 
       def download_and_extract
         url = "https://codeload.github.com/rails/rails/tar.gz/refs/tags/#{@ref}"
-        dest = Dir.mktmpdir("rails-#{@ref}-")
-        URI.open(url) do |io|
-          Gem::Package::TarReader.new(Zlib::GzipReader.new(io)) do |tar|
-            tar.each do |entry|
-              path = File.join(dest, strip_root(entry.full_name))
-              if entry.directory?
-                FileUtils.mkdir_p(path)
-              elsif entry.file?
-                FileUtils.mkdir_p(File.dirname(path))
-                File.binwrite(path, entry.read)
-              end
-            end
-          end
-        end
-        dest
-      end
-
-      def strip_root(name)
-        name.split("/", 2).last.to_s
+        TarballExtractor.extract(url, token: @token)
       end
     end
   end
