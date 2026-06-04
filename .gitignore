@@ -37,3 +37,6 @@
 /sidecar/.venv
 /sidecar/__pycache__
 *.pyc
+
+# Compiled tree-sitter grammars (built via `bin/rails rag:grammars:build`).
+/vendor/tree-sitter-parsers/

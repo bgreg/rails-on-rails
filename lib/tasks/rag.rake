@@ -32,6 +32,14 @@ namespace :rag do
     end
   end
 
+  namespace :grammars do
+    desc "Fetch and compile the tree-sitter-c grammar into vendor/tree-sitter-parsers"
+    task build: :environment do
+      path = Rag::Import::CGrammar.build!
+      puts "Built #{path}"
+    end
+  end
+
   desc "Re-embed chunks whose vector is missing or was produced by a model other than the current config"
   task reindex: :environment do
     code_store = Rag::Embedding::Stores.for(content_type: "code")

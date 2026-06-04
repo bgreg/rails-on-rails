@@ -9,6 +9,7 @@ gem "neighbor"
 gem "ruby_llm"
 gem "commonmarker"
 gem "pdf-reader"
+gem "ruby_tree_sitter"
 gem "mcp", "~> 0.18.0"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
