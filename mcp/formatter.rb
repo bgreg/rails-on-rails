@@ -5,12 +5,13 @@ module RagMcp
     module_function
 
     def render(query, result)
-      return "No matches for #{query.inspect} in the Rails corpus." if result[:count].to_i.zero?
+      return "No matches for #{query.inspect} in the knowledge corpus." if result[:count].to_i.zero?
 
-      header = "#{result[:count]} match(es) for #{query.inspect} in the Rails corpus " \
+      header = "#{result[:count]} match(es) for #{query.inspect} in the knowledge corpus " \
                "(each snippet cites its exact source):"
       blocks = result[:results].each_with_index.map do |row, index|
-        "[#{index + 1}] #{row[:citation]}  (Rails #{row[:rails_version]}, #{row[:content_type]})\n" +
+        version = [ row[:ecosystem], row[:library_version] ].compact.join(" ")
+        "[#{index + 1}] #{row[:citation]}  (#{version}, #{row[:content_type]})\n" +
           body(row[:body])
       end
       ([ header ] + blocks).join("\n\n")

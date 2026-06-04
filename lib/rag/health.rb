@@ -63,7 +63,7 @@ module Rag
     end
 
     def self.corpus
-      { chunks: Rag::Chunk.count, versions: Rag::Chunk.distinct.pluck(:rails_version).compact.sort }
+      { chunks: Rag::Chunk.count, versions: Rag::Chunk.distinct.pluck(:library_version).compact.sort }
     rescue StandardError
       { chunks: 0, versions: [] }
     end

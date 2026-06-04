@@ -1,15 +1,16 @@
 # Rails RAG MCP server
 
-Exposes the Rails knowledge corpus (provenance-tracked Rails source + official guides for Rails 6.1,
-7.2, 8.1) to Claude Code as MCP tools, so Claude can ground answers about Rails in exact source lines
-instead of memory.
+Exposes the knowledge corpus (provenance-tracked Rails source + guides, plus the Ruby language and its
+standard library) to Claude Code as MCP tools, so Claude can ground answers about Ruby and Rails in
+exact source lines instead of memory.
 
 ## Tools
 
-- `search_rails_knowledge(query, rails_version?, content_type?, limit?)` — hybrid vector + keyword
-  retrieval. Returns ranked snippets, each cited as `repo@tag file:line-range` (code) or
-  `guide section` (docs). `rails_version` ∈ `6.1|7.2|8.1`, `content_type` ∈ `code|text`.
-- `list_rails_versions()` — versions in the corpus and their chunk counts.
+- `search_rails_knowledge(query, library_version?, ecosystem?, content_type?, limit?)` — hybrid vector +
+  keyword retrieval. Returns ranked snippets, each cited as `repo@tag file:line-range` (code) or
+  `doc section` (prose). `library_version` is a three-place version (e.g. `8.0.2`); `ecosystem` ∈
+  `gems|ruby-lang`; `content_type` ∈ `code|text`.
+- `list_corpus_versions()` — ecosystems and versions in the corpus and their chunk counts.
 
 ## Runtime dependencies
 

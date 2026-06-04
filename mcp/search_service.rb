@@ -8,10 +8,11 @@ module RagMcp
       @retriever = retriever
     end
 
-    def call(query:, rails_version: nil, content_type: nil, limit: DEFAULT_LIMIT)
+    def call(query:, library_version: nil, ecosystem: nil, content_type: nil, limit: DEFAULT_LIMIT)
       retrieval_query = Rag::Retrieval::Query.new(
         text: query,
-        rails_version: presence(rails_version),
+        library_version: presence(library_version),
+        ecosystem: presence(ecosystem),
         content_type: content_type_filter(content_type),
         limit: clamp_limit(limit)
       )
@@ -29,7 +30,8 @@ module RagMcp
       chunk = hit.chunk
       {
         citation: chunk.citation,
-        rails_version: chunk.rails_version,
+        library_version: chunk.library_version,
+        ecosystem: chunk.ecosystem,
         content_type: chunk.content_type,
         body: chunk.body
       }

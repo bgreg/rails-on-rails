@@ -8,7 +8,8 @@ RSpec.describe "RagMcp tools" do
 
   def chunk_hit
     chunk = instance_double(Rag::Chunk, citation: "rails/rails@v8.1.3 activerecord/lib/x.rb:1-3",
-                            body: "def validates_presence; end", rails_version: "8.1", content_type: "code")
+                            body: "def validates_presence; end", library_version: "8.1.3",
+                            ecosystem: "gems", content_type: "code")
     Rag::Retrieval::Hit.new(chunk: chunk, score: nil)
   end
 
@@ -40,17 +41,18 @@ RSpec.describe "RagMcp tools" do
     end
   end
 
-  describe RagMcp::Tools::ListRailsVersions do
-    it "lists the corpus versions with chunk counts" do
-      allow(Rag::Chunk).to receive(:group).with(:rails_version).and_return(
-        instance_double(ActiveRecord::Relation, count: { "8.1" => 20251, "7.2" => 19476 })
+  describe RagMcp::Tools::ListCorpusVersions do
+    it "lists the corpus ecosystems and versions with chunk counts" do
+      allow(Rag::Chunk).to receive(:group).with(:ecosystem, :library_version).and_return(
+        instance_double(ActiveRecord::Relation,
+                        count: { [ "gems", "8.1.3" ] => 20251, [ "gems", "7.2.0" ] => 19476 })
       )
 
       response = described_class.call(server_context: nil)
 
       expect(response.error?).to be(false)
       text = response.content.first[:text]
-      expect(text).to include("8.1")
+      expect(text).to include("gems 8.1.3")
       expect(text).to include("20251")
     end
   end
