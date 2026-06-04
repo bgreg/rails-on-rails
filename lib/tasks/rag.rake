@@ -30,6 +30,28 @@ namespace :rag do
         Rake::Task["rag:import:rails"].invoke(tag, provider)
       end
     end
+
+    desc "Import one Ruby version distribution, e.g. rag:import:ruby[4.0.5,voyage]"
+    task :ruby, [ :version, :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      release = Rag::Import::RubyVersions.latest_stable
+      if args[:version] && args[:version] != release.version
+        abort("Requested Ruby #{args[:version]} but the latest stable resolvable is #{release.version}.")
+      end
+      run = Rag::Import::Pipeline.new(Rag::Import::RubyDistSource.new(release), code_provider: provider).import!
+      puts "Ruby import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
+    end
+
+    desc "Import the latest stable Ruby distribution, e.g. rag:import:ruby_latest[voyage]"
+    task :ruby_latest, [ :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      release = Rag::Import::RubyVersions.latest_stable
+      puts "Latest stable Ruby: #{release.version}"
+      run = Rag::Import::Pipeline.new(Rag::Import::RubyDistSource.new(release), code_provider: provider).import!
+      puts "Ruby import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
+    end
   end
 
   namespace :grammars do
