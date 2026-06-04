@@ -3,8 +3,12 @@ require "rails_helper"
 RSpec.describe Rag::Import::GithubSource do
   subject(:source) { described_class.new("v7.1.5") }
 
-  it "derives the rails_version from the tag" do
-    expect(source.rails_version).to eq("7.1")
+  it "derives a three-place library_version from the tag" do
+    expect(source.library_version).to eq("7.1.5")
+  end
+
+  it "reports the gems ecosystem" do
+    expect(source.ecosystem).to eq("gems")
   end
 
   it "exposes the rails/rails locator" do

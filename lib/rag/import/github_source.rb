@@ -18,7 +18,8 @@ module Rag
       attr_reader :ref
 
       def locator = LOCATOR
-      def rails_version = @ref.delete_prefix("v").split(".").first(2).join(".")
+      def library_version = Rag::Import::Version.normalize(@ref)
+      def ecosystem = "gems"
 
       def extract_dir
         @extract_dir ||= download_and_extract
