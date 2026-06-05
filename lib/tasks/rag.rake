@@ -31,14 +31,22 @@ namespace :rag do
       end
     end
 
-    desc "Import one Ruby version distribution, e.g. rag:import:ruby[4.0.5,voyage]"
+    desc "Import one Ruby version distribution, e.g. rag:import:ruby[3.3.11,voyage]"
     task :ruby, [ :version, :provider ] => :environment do |_t, args|
       provider = args[:provider] || Rag::Config.code_embed_provider
       rag_guard_code_provider!(provider)
-      release = Rag::Import::RubyVersions.latest_stable
-      if args[:version] && args[:version] != release.version
-        abort("Requested Ruby #{args[:version]} but the latest stable resolvable is #{release.version}.")
-      end
+      release = args[:version] ? Rag::Import::RubyVersions.find(args[:version]) : Rag::Import::RubyVersions.latest_stable
+      puts "Resolved Ruby #{release.version}"
+      run = Rag::Import::Pipeline.new(Rag::Import::RubyDistSource.new(release), code_provider: provider).import!
+      puts "Ruby import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
+    end
+
+    desc "Import the latest stable Ruby in a major series, e.g. rag:import:ruby_series[3,voyage]"
+    task :ruby_series, [ :major, :provider ] => :environment do |_t, args|
+      provider = args[:provider] || Rag::Config.code_embed_provider
+      rag_guard_code_provider!(provider)
+      release = Rag::Import::RubyVersions.latest_in_major(args.fetch(:major))
+      puts "Latest stable Ruby #{args.fetch(:major)}.x: #{release.version}"
       run = Rag::Import::Pipeline.new(Rag::Import::RubyDistSource.new(release), code_provider: provider).import!
       puts "Ruby import #{run.status} (code provider: #{provider}): #{run.stats.to_json}"
     end
