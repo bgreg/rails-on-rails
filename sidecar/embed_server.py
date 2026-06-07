@@ -8,9 +8,11 @@ from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = os.environ.get("SIDECAR_MODEL", "nomic-ai/nomic-embed-code")
 DEVICE = os.environ.get("SIDECAR_DEVICE", "mps")
+MAX_SEQ_LENGTH = int(os.environ.get("SIDECAR_MAX_SEQ_LEN", "2048"))
 
 app = FastAPI()
 model = SentenceTransformer(MODEL_NAME, trust_remote_code=True, device=DEVICE)
+model.max_seq_length = MAX_SEQ_LENGTH
 
 
 def release_device_cache():
