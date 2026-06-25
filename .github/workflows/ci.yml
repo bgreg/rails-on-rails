@@ -80,6 +80,11 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
+      - name: Build tree-sitter grammars
+        env:
+          RAILS_ENV: test
+        run: bin/rails rag:grammars:build
+
       - name: Run tests
         env:
           RAILS_ENV: test
