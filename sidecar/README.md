@@ -24,8 +24,12 @@ The supervisor logs to `claude-project-data/rails-on-rails/logs/sidecar.log` and
 `PYTORCH_ENABLE_MPS_FALLBACK=1`. PyTorch's MPS allocator can segfault under sustained inference (the
 `MPSHeapAllocatorImpl::release_available_cached_buffers` crash); `embed_server.py` calls
 `torch.mps.empty_cache()` after every request to keep the buffer cache from accumulating, and the
-supervisor restarts the server if it still dies. Set `SIDECAR_DEVICE=cpu` to avoid MPS entirely (stable
-but much slower).
+supervisor restarts the server if it still dies. Sustained embedding can also exhaust MPS unified memory,
+which surfaces as a caught `RuntimeError: MPS backend out of memory` rather than a process death; on that
+error `embed_server.py` calls `os._exit(1)` so the supervisor reloads a fresh model with clean memory
+instead of the server wedging into a state where every request returns 500. Clients should retry a failed
+batch with enough backoff (30-60s) to outwait the reload. Set `SIDECAR_DEVICE=cpu` to avoid MPS entirely
+(stable but much slower).
 
 A bare server (no auto-restart) is fine for single queries:
 

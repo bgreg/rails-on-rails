@@ -8,9 +8,11 @@ from sentence_transformers import SentenceTransformer
 
 MODEL_NAME = os.environ.get("SIDECAR_MODEL", "nomic-ai/nomic-embed-code")
 DEVICE = os.environ.get("SIDECAR_DEVICE", "mps")
+MAX_SEQ_LENGTH = int(os.environ.get("SIDECAR_MAX_SEQ_LEN", "2048"))
 
 app = FastAPI()
 model = SentenceTransformer(MODEL_NAME, trust_remote_code=True, device=DEVICE)
+model.max_seq_length = MAX_SEQ_LENGTH
 
 
 def release_device_cache():
@@ -42,11 +44,17 @@ class EmbedRequest(BaseModel):
 @app.post("/api/embed")
 def embed(request: EmbedRequest):
     texts = request.input if isinstance(request.input, list) else [request.input]
-    with torch.inference_mode():
-        if request.input_type == "query":
-            vectors = model.encode(texts, prompt_name="query", normalize_embeddings=True)
-        else:
-            vectors = model.encode(texts, normalize_embeddings=True)
+    try:
+        with torch.inference_mode():
+            if request.input_type == "query":
+                vectors = model.encode(texts, prompt_name="query", normalize_embeddings=True)
+            else:
+                vectors = model.encode(texts, normalize_embeddings=True)
+    except RuntimeError as exc:
+        if "out of memory" in str(exc).lower():
+            release_device_cache()
+            os._exit(1)
+        raise
     embeddings = [vector.tolist() for vector in vectors]
     release_device_cache()
     return {"embeddings": embeddings}
